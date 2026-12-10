@@ -11,12 +11,12 @@ CREATE TABLE IF NOT EXISTS public.site_settings (
   university TEXT NOT NULL DEFAULT 'Universitas Pendidikan Indonesia',
   tagline TEXT NOT NULL DEFAULT 'Coding the Future, Educating with Heart — dari Bumi Siliwangi.',
   hero_image_url TEXT DEFAULT '/images/hero-class.svg',
-  current_phase TEXT NOT NULL DEFAULT 'Semester 1 • Perkuliahan Awal',
-  countdown_label TEXT NOT NULL DEFAULT 'Menuju Pembekalan & PPL 1',
-  countdown_target_date TIMESTAMPTZ DEFAULT '2027-02-15T08:00:00+07:00',
-  submission_code TEXT NOT NULL DEFAULT 'PPG-UPI-G2',
-  instagram_url TEXT DEFAULT 'https://instagram.com',
-  email TEXT DEFAULT 'ppg.informatika.g2@upi.edu',
+  current_phase TEXT NOT NULL DEFAULT 'Semester 1 • Kuliah Mulai 14 Des 2026',
+  countdown_label TEXT NOT NULL DEFAULT 'Menuju Hari Pertama Perkuliahan (Senin, 14 Des 2026)',
+  countdown_target_date TIMESTAMPTZ DEFAULT '2026-12-14T07:00:00+07:00',
+  submission_code TEXT NOT NULL DEFAULT '',
+  instagram_url TEXT,
+  email TEXT,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -227,6 +227,84 @@ CREATE POLICY "Admin update guestbook" ON public.guestbook FOR UPDATE TO authent
 CREATE POLICY "Admin delete guestbook" ON public.guestbook FOR DELETE TO authenticated USING (TRUE);
 
 -- ============================================================================
+-- OTORISASI ADMIN & KODE AKSES PRIVAT (app_secrets)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.admin_users (
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users read own admin row"
+  ON public.admin_users FOR SELECT TO authenticated
+  USING (user_id = (SELECT auth.uid()));
+
+CREATE TABLE IF NOT EXISTS public.app_secrets (
+  id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  submission_code TEXT NOT NULL DEFAULT 'PPG-UPI-G2',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.app_secrets ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Admin read app_secrets" ON public.app_secrets FOR SELECT TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = (SELECT auth.uid())));
+CREATE POLICY "Admin insert app_secrets" ON public.app_secrets FOR INSERT TO authenticated
+  WITH CHECK (EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = (SELECT auth.uid())));
+CREATE POLICY "Admin update app_secrets" ON public.app_secrets FOR UPDATE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = (SELECT auth.uid())))
+  WITH CHECK (EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = (SELECT auth.uid())));
+
+CREATE OR REPLACE FUNCTION public.verify_submission_code(p_code TEXT)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_expected TEXT;
+BEGIN
+  SELECT submission_code INTO v_expected FROM public.app_secrets WHERE public.app_secrets.id = 1;
+  RETURN p_code IS NOT NULL AND LOWER(TRIM(p_code)) = LOWER(TRIM(COALESCE(v_expected, '')));
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.verify_submission_code(TEXT) TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_internal_announcements(p_code TEXT)
+RETURNS TABLE (
+  id UUID,
+  title TEXT,
+  content TEXT,
+  category TEXT,
+  url TEXT,
+  is_internal BOOLEAN,
+  is_pinned BOOLEAN,
+  published_at TIMESTAMPTZ
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_expected TEXT;
+BEGIN
+  SELECT submission_code INTO v_expected FROM public.app_secrets WHERE public.app_secrets.id = 1;
+  IF p_code IS NULL OR LOWER(TRIM(p_code)) <> LOWER(TRIM(COALESCE(v_expected, ''))) THEN
+    RAISE EXCEPTION 'Kode akses angkatan tidak cocok';
+  END IF;
+  RETURN QUERY
+  SELECT a.id, a.title, a.content, a.category, a.url, a.is_internal, a.is_pinned, a.published_at
+  FROM public.academic_announcements a
+  WHERE a.is_internal = TRUE
+  ORDER BY a.is_pinned DESC, a.published_at ASC;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_internal_announcements(TEXT) TO anon, authenticated;
+
+-- ============================================================================
 -- STORAGE BUCKET UNTUK UPLOAD FOTO
 -- ============================================================================
 INSERT INTO storage.buckets (id, name, public)
@@ -242,11 +320,12 @@ CREATE POLICY "Admin delete uploads" ON storage.objects FOR DELETE TO authentica
 -- SEED DATA AWAL SEMESTER 1 (PPG PRAJABATAN INFORMATIKA GEL. 2 2026/2027 UPI)
 -- ============================================================================
 INSERT INTO public.site_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.app_secrets (id, submission_code) VALUES (1, 'PPG-UPI-G2') ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.timeline_events (title, phase, event_date, description, status, sort_order) VALUES
 ('Lapor Diri & Registrasi Mahasiswa', 'Pra-Perkuliahan', 'Oktober 2026', 'Pemberkasan administrasi dan penyambutan resmi mahasiswa baru PPG Prajabatan Informatika Gelombang 2 di LPTK Universitas Pendidikan Indonesia.', 'completed', 1),
-('Orientasi Mahasiswa PPG UPI', 'Orientasi', 'November 2026', 'Pengenalan lingkungan Bumi Siliwangi, sistem LMS, kurikulum PPG Prajabatan, dan pembentukan Rombel A serta Rombel B.', 'completed', 2),
-('Perkuliahan Semester 1', 'Semester 1', 'Nov 2026 – Feb 2027', 'Pendalaman filosofi pendidikan Indonesia, pemahaman peserta didik, prinsip pengajaran & asesmen, serta teknologi baru dalam pembelajaran Informatika.', 'ongoing', 3),
+('Orientasi Mahasiswa PPG UPI', 'Orientasi', 'November 2026', 'Pengenalan lingkungan Bumi Siliwangi, sistem LMS, kurikulum PPG Prajabatan, dan pembentukan Kelas A serta Kelas B.', 'completed', 2),
+('Perkuliahan Semester 1', 'Semester 1', 'Mulai 14 Desember 2026', 'Perkuliahan resmi dimulai pada Senin, 14 Desember 2026. Pendalaman filosofi pendidikan & pendidikan nilai, pemahaman peserta didik, pembelajaran mendalam & asesmen, growth mindset, serta perancangan kurikulum Informatika.', 'ongoing', 3),
 ('Praktik Pengalaman Lapangan (PPL) 1', 'Semester 1', 'Feb – Apr 2027', 'Observasi kelas, asistensi mengajar, dan praktik terbimbing bersama Guru Pamong di sekolah mitra Bandung & Jawa Barat.', 'upcoming', 4),
 ('Proyek Kepemimpinan', 'Semester 2', 'Mei – Jul 2027', 'Merancang dan melaksanakan program pengabdian serta inovasi literasi digital/Informatika berdampak langsung bagi sekolah dan komunitas.', 'upcoming', 5),
 ('Praktik Pengalaman Lapangan (PPL) 2', 'Semester 2', 'Jun – Agu 2027', 'Praktik mengajar mandiri, penelitian tindakan kelas (PTK), dan penyusunan perangkat ajar terbaik berbasis Kurikulum Merdeka.', 'upcoming', 6),
@@ -254,7 +333,6 @@ INSERT INTO public.timeline_events (title, phase, event_date, description, statu
 ('Yudisium & Pengukuhan Guru Profesional', 'Kelulusan', 'Oktober 2027', 'Pengambilan Sumpah Profesi Guru di Universitas Pendidikan Indonesia dan perayaan kelulusan angkatan SYNTAX ''26.', 'upcoming', 8);
 
 INSERT INTO public.academic_announcements (title, content, category, url, is_internal, is_pinned) VALUES
-('Selamat Datang Mahasiswa PPG Informatika Gel. 2 UPI!', 'Silakan lengkapi profil Rombel A & B melalui menu Kirim Data agar direktori angkatan kita segera terisi lengkap.', 'Pengumuman', '/submit', FALSE, TRUE),
+('Selamat Datang Mahasiswa PPG Informatika Gel. 2 UPI!', 'Silakan lengkapi profil Kelas A & B melalui menu Kirim Data agar direktori angkatan kita segera terisi lengkap.', 'Pengumuman', '/submit', FALSE, TRUE),
 ('Portal LMS PPG Kemendikdasmen', 'Akses materi kuliah, forum diskusi, dan unggah tugas mata kuliah inti PPG Prajabatan.', 'Tautan Penting', 'https://lms-lti.guru.kemendikdasmen.go.id/', FALSE, FALSE),
-('SPOT UPI (Sistem Pembelajaran Online Terpadu)', 'Portal pembelajaran daring resmi Universitas Pendidikan Indonesia.', 'Tautan Penting', 'https://spot.upi.edu', FALSE, FALSE),
-('Google Drive Arsip Materi Rombel A & B', 'Kumpulan slide kuliah, template modul ajar, dan rekaman perkuliahan internal angkatan.', 'Tautan Penting', 'https://drive.google.com', TRUE, FALSE);
+('SPOT UPI (Sistem Pembelajaran Online Terpadu)', 'Portal pembelajaran daring resmi Universitas Pendidikan Indonesia.', 'Tautan Penting', 'https://spot.upi.edu', FALSE, FALSE);

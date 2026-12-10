@@ -1,58 +1,155 @@
-# SYNTAX '26 — Website Angkatan PPG Prajabatan Informatika UPI (Gel. 2 • 2026/2027)
+<div align="center">
 
-Website resmi angkatan **PPG Prajabatan Jurusan Informatika Gelombang 2 Tahun 2026/2027 — Universitas Pendidikan Indonesia (Rombel A & Rombel B)**.
+# SYNTAX '26 — PPG Prajabatan Informatika UPI
 
-Dibangun dengan **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, **Leaflet (OpenStreetMap)**, dan **Supabase**.
+**Website Resmi Angkatan PPG Prajabatan Jurusan Informatika & PPLG**
+**Gelombang 2 Tahun 2026/2027 • Sekolah Pascasarjana Universitas Pendidikan Indonesia**
+*(Kelas A & Kelas B — Bumi Siliwangi, Bandung)*
+
+*"Coding the Future, Educating with Heart — dari Bumi Siliwangi."*
+
+<br />
+
+![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![Framer Motion](https://img.shields.io/badge/Framer_Motion-12-0055FF?style=for-the-badge&logo=framer&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_%2B_RLS-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
+![Leaflet](https://img.shields.io/badge/Leaflet-OpenStreetMap-199900?style=for-the-badge&logo=leaflet&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-C81E3A?style=for-the-badge)
+
+</div>
+
+---
+
+## Tentang Proyek
+
+**SYNTAX '26** (*Synergy of Tech & Educators*) adalah platform web **Hybrid** untuk angkatan PPG Prajabatan Informatika Gelombang 2 (2026/2027) Universitas Pendidikan Indonesia. Website ini menggabungkan tiga peran sekaligus:
+
+1. **Hub Akademik Harian** — Jadwal kuliah Semester 1 untuk **Kelas A & Kelas B**, widget *Jadwal Hari Ini* otomatis di Beranda, papan pengumuman, dan akses cepat portal LMS & arsip internal.
+2. **Digital Yearbook & Dokumentasi** — Direktori 49 mahasiswa Kelas A & B, apresiasi Dosen UPI, Fasilitator & Guru Pamong, peta interaktif sebaran PPL, linimasa perjalanan 2 semester, galeri momen, dan dinding kesan pesan.
+3. **Etalase Portofolio Calon Guru** — Katalog Modul Ajar Kurikulum Merdeka, Media Pembelajaran, Aplikasi Edukasi, serta sorotan **Proyek Kepemimpinan**.
 
 ---
 
 ## Fitur Utama
-- **Hero Foto Kelas Full-Bleed + Motion Graphic** (efek parallax, kinetic typography, status fase aktif, countdown agenda berikutnya, dan animated counters).
-- **Info Akademik (`/academic`)**: Jadwal kuliah Semester 1 untuk **Rombel A & Rombel B**, ringkasan tahapan akademik, papan pengumuman, dan tautan penting (termasuk kunci Kode Akses Angkatan untuk link internal seperti Drive/Zoom).
-- **Direktori Anggota (`/members`)**: Filter Rombel A/B, pencarian nama & bidang keahlian mengajar (*RPL, TKJ, DKV, AI/Data, dll.*), badge *Siap Kolaborasi*, modal detail profil, dan link CV/Portofolio.
-- **Apresiasi Dosen & Guru Pamong (`/mentors`)**: Tab Dosen UPI & Guru Pamong (dengan tampilan *Upcoming* ramah di awal semester).
-- **Peta Sebaran PPL (`/ppl-map`)**: Peta interaktif gratis OpenStreetMap (Leaflet) berpusat di Kampus UPI Bumi Siliwangi + pin sekolah mitra dan daftar mahasiswa.
-- **Etalase Karya & Proyek Kepemimpinan (`/works`)**, **Perjalanan PPG (`/journey`)**, **Galeri Momen (`/gallery`)**, dan **Kesan & Pesan (`/guestbook`)**.
-- **Form Input Mandiri (`/submit`)**: Dilindungi **Kode Akses Angkatan** agar teman-teman Rombel A & B bisa mengirim profil/karya/pesan sendiri tanpa akun, masuk antrean moderasi Admin.
-- **Admin Panel (`/admin`)**: Login via Supabase Auth, moderasi 1-klik (*Approve / Tolak*), CRUD seluruh data, dan **Pengaturan Situs** (ganti nama angkatan, slogan, upload foto hero kelas, countdown, dan kode akses tanpa edit kode).
+
+| Modul | Deskripsi |
+| :--- | :--- |
+| **Beranda (`/`)** | Hero foto kelas *full-bleed* dengan efek parallax & motion graphic, *Live Countdown*, *Running Marquee*, logo afiliasi resmi, Bento Grid **Widget Jadwal Hari Ini**, dan *Animated Counters*. |
+| **Info Akademik (`/academic`)** | Tab jadwal kuliah **Kelas A & Kelas B**, pengumuman penting, kalender tahapan 2 semester, tautan LMS Kemendikdasmen & SPOT UPI, serta **Drive internal terproteksi server-side RLS + RPC**. |
+| **Direktori Anggota (`/members`)** | Filter **Kelas A / Kelas B**, pencarian nama & keahlian (*RPL, TKJ, AI/Data, UI/UX, PPLG, dll.*), badge *Siap Kolaborasi*, modal detail profil, dan tautan CV/Portofolio/GitHub/LinkedIn. |
+| **Dosen, Fasilitator & GP (`/mentors`)** | Halaman apresiasi terpisah untuk **Dosen UPI**, **Fasilitator**, dan **Guru Pamong** (*Upcoming state* ramah sebelum masa PPL dimulai). |
+| **Peta Sebaran PPL (`/ppl-map`)** | Peta interaktif gratis berbasis **Leaflet + OpenStreetMap** berpusat di Kampus UPI Bumi Siliwangi dengan popup daftar mahasiswa per sekolah mitra. |
+| **Karya & Proyek (`/works`)** | Sorotan **Proyek Kepemimpinan** (dengan alur visual 4 tahap di awal semester) dan katalog perangkat ajar/aplikasi edukasi. |
+| **Perjalanan, Galeri & Kesan Pesan** | Timeline 2 semester berbasis scroll (`/journey`), album galeri + lightbox (`/gallery`), dan dinding ucapan (`/guestbook`). |
+| **Form Mandiri Anti-Duplikat (`/submit`)** | Teman Kelas A & B dapat melengkapi/update profil, mengirim karya, atau kesan pesan dengan **auto-konversi `.HEIC` (iPhone) / JPG → WebP** dan verifikasi kode akses di server. |
+| **Admin Dashboard (`/admin`)** | Login aman via Supabase Auth + tabel otorisasi `admin_users`, moderasi 1-klik (**Setujui & Gabungkan** anti-duplikat), edit inline, upload foto hero kelas, dan pengaturan situs tanpa edit kode. |
 
 ---
 
-## Menjalankan Secara Lokal (Mode Preview)
-Tanpa setup Supabase sekalipun, website langsung bisa dijalankan dengan data contoh (*preview mode*):
+## Struktur Proyek
+
+```text
+ppg-informatika-upi-2026/
+├── .github/
+│   ├── ISSUE_TEMPLATE/        # Template lapor bug & usulan fitur
+│   ├── workflows/ci.yml       # GitHub Actions (TypeScript check + Next.js build)
+│   └── PULL_REQUEST_TEMPLATE.md
+├── public/
+│   ├── images/                # Aset ilustrasi fallback (SVG)
+│   └── logos/                 # 5 logo resmi (Kemendikdasmen, Diktisaintek, UPI SPs, PPG, #PBUS)
+├── src/
+│   ├── app/                   # Next.js App Router pages
+│   │   ├── academic/          # Jadwal kuliah & tautan akademik
+│   │   ├── admin/             # Panel admin & autentikasi (/admin/login)
+│   │   ├── gallery/           # Galeri momen + lightbox
+│   │   ├── guestbook/         # Kesan & pesan angkatan
+│   │   ├── journey/           # Timeline perjalanan 2 semester
+│   │   ├── members/           # Direktori anggota Kelas A & B
+│   │   ├── mentors/           # Dosen UPI, Fasilitator & Guru Pamong
+│   │   ├── ppl-map/           # Peta sebaran sekolah mitra PPL
+│   │   ├── submit/            # Form input mandiri anti-duplikat
+│   │   └── works/             # Etalase karya & Proyek Kepemimpinan
+│   ├── components/            # Komponen UI, Motion Graphic & Leaflet Map
+│   ├── lib/
+│   │   ├── supabase/          # Helper client & server (@supabase/ssr)
+│   │   ├── data.ts            # Layer query data + fallback preview lokal
+│   │   ├── image-compress.ts  # Auto-konversi .HEIC & kompresi WebP di browser
+│   │   └── mock-data.ts       # Data contoh untuk mode preview lokal
+│   └── types/database.ts      # Definisi tipe TypeScript seluruh entitas DB
+├── supabase/
+│   └── schema.sql             # Skema PostgreSQL, Index, RLS & Storage bucket
+├── CONTRIBUTING.md            # Panduan kolaborasi untuk teman Kelas A & B
+└── .env.example               # Template environment variables
+```
+
+---
+
+## Menjalankan Secara Lokal (Quick Start)
+
+### Prasyarat
+- **Node.js** `v20+` (disarankan `v22` atau `v24`)
+- **npm** `v10+`
+
+### 1. Clone & Instal Dependensi
+```bash
+git clone https://github.com/dewanda24/ppg-informatika-upi-2026.git
+cd ppg-informatika-upi-2026
+npm install
+```
+
+### 2. Jalankan Mode Preview Lokal (Tanpa Perlu Kredensial Supabase!)
+Proyek ini dilengkapi **Mode Preview Lokal** otomatis. Kontributor dapat langsung menjalankan dan mengembangkan UI/fitur tanpa memerlukan akses database produksi:
 
 ```bash
-npm install
 npm run dev
 ```
 
-Buka `http://localhost:3000`.
+Buka `http://localhost:3000` di browser. *(Kode akses uji coba di mode preview lokal: `PPG-UPI-G2`).*
 
 ---
 
-## Setup Supabase (Untuk Data Permanen & Login Admin)
+## Setup Supabase & Deploy ke Vercel
 
-1. Buat project gratis di [supabase.com](https://supabase.com).
-2. Buka **SQL Editor → New Query**, salin seluruh isi file `supabase/schema.sql`, lalu klik **Run**.
-   - Script ini otomatis membuat 10 tabel, kebijakan keamanan **RLS**, bucket storage `uploads`, dan *seed data* awal Semester 1.
-3. Buat akun Admin:
-   - Buka **Authentication → Users → Add user → Create new user**.
-   - Masukkan email dan password admin Anda (centang *Auto Confirm User*).
-4. Salin `.env.example` menjadi `.env.local` dan isi kredensial dari **Project Settings → API**:
+### Menghubungkan ke Supabase Sendiri
+1. Buat project baru di [supabase.com](https://supabase.com) (region **Southeast Asia / Singapore**).
+2. Buka **SQL Editor → New Query**, jalankan seluruh isi [supabase/schema.sql](supabase/schema.sql).
+3. Buat akun Admin di **Authentication → Users** (centang *Auto Confirm User*), lalu tambahkan `user_id`-nya ke tabel `public.admin_users`.
+4. Salin `.env.example` menjadi `.env.local`:
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_xxxx
+   NEXT_PUBLIC_SITE_URL=http://localhost:3000
+   ```
+5. Jalankan ulang `npm run dev` dan login di `http://localhost:3000/admin/login`.
 
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOi...
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-```
-
-5. Restart `npm run dev`, lalu login di `http://localhost:3000/admin/login`.
-   - Default kode akses untuk form `/submit` dan tautan internal adalah `PPG-UPI-G2` (bisa diubah kapan saja di **Admin → Pengaturan & Hero**).
+### Deploy Gratis ke Vercel
+1. Import repository ini di [vercel.com/new](https://vercel.com/new).
+2. Isi 3 Environment Variables (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`).
+3. Klik **Deploy**.
 
 ---
 
-## Deploy Gratis ke Vercel
-1. Push repository ini ke GitHub.
-2. Import repository di [vercel.com](https://vercel.com).
-3. Masukkan 3 Environment Variables (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL` dengan domain Vercel Anda).
-4. Klik **Deploy** — selesai!
+## Ingin Ikut Berkontribusi?
+
+Teman-teman **Kelas A & Kelas B PPG Informatika UPI** sangat dipersilakan untuk ikut mengembangkan fitur, memperbaiki bug, atau menyempurnakan animasi & UI!
+
+Silakan baca panduan lengkap alur Fork, Branch, Pull Request, dan aturan privasi di **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+
+---
+
+## Privasi & Keamanan Data
+
+Repository ini menjaga privasi seluruh sivitas angkatan dengan ketat:
+- **Tidak menyimpan** file `.env.local`, API secret key, NIM, Nomor HP/WhatsApp, maupun tautan Google Drive privat di dalam kode atau riwayat Git.
+- Seluruh tautan internal dan kode akses dilindungi menggunakan **Supabase Row Level Security (RLS)** dan fungsi verifikasi sisi server (*RPC*).
+
+---
+
+<div align="center">
+
+Dibuat dengan semangat kolaborasi oleh **PPG Prajabatan Informatika Gel. 2 (2026/2027) — UPI**
+Lisensi [MIT](LICENSE)
+
+</div>
