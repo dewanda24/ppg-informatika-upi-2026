@@ -1,0 +1,91 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-[#F7F7F5] text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+  }
+}
+
+.bg-tech-grid {
+  background-image: linear-gradient(
+      to right,
+      rgba(15, 23, 42, 0.045) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.dark .bg-tech-grid {
+  background-image: linear-gradient(
+      to right,
+      rgba(148, 163, 184, 0.07) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+}
+
+.glass-card {
+  @apply bg-white border border-slate-200/90 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.06)] dark:bg-slate-900/80 dark:border-slate-800/80 dark:shadow-none;
+}
+
+.bento-card {
+  @apply rounded-3xl bg-white border border-slate-200/90 shadow-[0_4px_20px_-6px_rgba(15,23,42,0.07)] dark:bg-slate-900/85 dark:border-slate-800/80 transition-all duration-300;
+}
+
+/* Smooth horizontal marquee animation */
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 30s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-slate-100 dark:bg-slate-900;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-slate-300 dark:bg-slate-700 rounded-full;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-upi-500;
+}
+
+/* Leaflet map popup override */
+.leaflet-container {
+  font-family: inherit;
+  z-index: 10;
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 14px !important;
+  padding: 2px !important;
+}

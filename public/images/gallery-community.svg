@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" fill="none">
+  <defs>
+    <linearGradient id="g2" x1="0" y1="0" x2="1200" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#420612"/>
+      <stop offset="100%" stop-color="#a8142f"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#g2)"/>
+  <circle cx="300" cy="240" r="240" fill="#6366f1" fill-opacity="0.25"/>
+  <circle cx="920" cy="600" r="240" fill="#fbbf24" fill-opacity="0.15"/>
+  <rect x="260" y="190" width="680" height="420" rx="28" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+  <text x="600" y="385" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="40" font-weight="bold">Kelas A &amp; B • Bumi Siliwangi</text>
+  <text x="600" y="445" text-anchor="middle" fill="rgba(255,255,255,0.75)" font-family="monospace" font-size="22">SYNTAX '26 — Gel. 2 (2026/2027)</text>
+</svg>

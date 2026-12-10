@@ -1,0 +1,78 @@
+import type { Metadata } from "next";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import "./globals.css";
+import { ThemeProvider } from "@/components/ThemeProvider";
+import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
+import { getSiteSettings } from "@/lib/data";
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-plus-jakarta",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
+
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSiteSettings();
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const ogImage = settings.hero_image_url || "/images/hero-class.svg";
+
+  return {
+    metadataBase: new URL(baseUrl),
+    title: {
+      default: `${settings.site_name} — ${settings.cohort_label}`,
+      template: `%s | ${settings.site_name}`,
+    },
+    description: `${settings.tagline} Website resmi angkatan ${settings.cohort_label} ${settings.university} (Kelas A & Kelas B).`,
+    openGraph: {
+      title: `${settings.site_name} — ${settings.cohort_label}`,
+      description: settings.tagline,
+      type: "website",
+      locale: "id_ID",
+      images: [
+        {
+          url: ogImage,
+          width: 1600,
+          height: 900,
+          alt: `Foto Angkatan ${settings.site_name} ${settings.university}`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${settings.site_name} — ${settings.cohort_label}`,
+      description: settings.tagline,
+      images: [ogImage],
+    },
+  };
+}
+
+export default async function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  const settings = await getSiteSettings();
+
+  return (
+    <html
+      lang="id"
+      suppressHydrationWarning
+      className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="font-sans min-h-screen flex flex-col">
+        <ThemeProvider>
+          <Navbar siteName={settings.site_name} />
+          <main className="flex-1">{children}</main>
+          <Footer settings={settings} />
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,150 @@
+export type Rombel = "A" | "B";
+export type ModerationStatus = "pending" | "approved" | "rejected";
+export type TimelineStatus = "completed" | "ongoing" | "upcoming";
+export type SchoolLevel = "SMP" | "SMA" | "SMK";
+export type WorkCategory =
+  | "Proyek Kepemimpinan"
+  | "Modul Ajar"
+  | "Media Pembelajaran"
+  | "Aplikasi & Web";
+export type GalleryCategory =
+  | "Orientasi"
+  | "Perkuliahan"
+  | "Kebersamaan"
+  | "PPL"
+  | "Proyek Kepemimpinan";
+export type MentorRole = "Dosen UPI" | "Fasilitator" | "Guru Pamong";
+export type GuestbookRole = "Dosen UPI" | "Guru Pamong" | "Mahasiswa PPG" | "Tamu";
+export type DayOfWeek = "Senin" | "Selasa" | "Rabu" | "Kamis" | "Jumat" | "Sabtu";
+
+export interface SiteSettings {
+  id: number;
+  site_name: string;
+  cohort_label: string;
+  university: string;
+  tagline: string;
+  hero_image_url: string | null;
+  current_phase: string;
+  countdown_label: string;
+  countdown_target_date: string | null;
+  submission_code: string;
+  instagram_url: string | null;
+  email: string | null;
+  updated_at?: string;
+}
+
+export interface PplSchool {
+  id: string;
+  name: string;
+  level: SchoolLevel;
+  address: string;
+  latitude: number;
+  longitude: number;
+  photo_url: string | null;
+  created_at?: string;
+}
+
+export interface Member {
+  id: string;
+  full_name: string;
+  nickname: string;
+  rombel: Rombel;
+  photo_url: string | null;
+  ppl_school_id: string | null;
+  ppl_school?: PplSchool | null;
+  specialties: string[];
+  open_to_collaborate: boolean;
+  quote: string;
+  bio: string;
+  cv_url: string | null;
+  portfolio_url: string | null;
+  linkedin_url: string | null;
+  github_url: string | null;
+  instagram_url: string | null;
+  target_member_id?: string | null;
+  status: ModerationStatus;
+  created_at?: string;
+}
+
+export interface Mentor {
+  id: string;
+  full_name: string;
+  role: MentorRole;
+  institution: string;
+  photo_url: string | null;
+  note: string;
+  sort_order: number;
+  created_at?: string;
+}
+
+export interface WorkItem {
+  id: string;
+  title: string;
+  category: WorkCategory;
+  author_name: string;
+  rombel: "A" | "B" | "Kolaborasi";
+  description: string;
+  thumbnail_url: string | null;
+  external_url: string;
+  tags: string[];
+  is_featured: boolean;
+  status: ModerationStatus;
+  created_at?: string;
+}
+
+export interface TimelineEvent {
+  id: string;
+  title: string;
+  phase: string;
+  event_date: string;
+  description: string;
+  image_url: string | null;
+  status: TimelineStatus;
+  sort_order: number;
+  created_at?: string;
+}
+
+export interface AcademicSchedule {
+  id: string;
+  rombel: Rombel;
+  semester: 1 | 2;
+  day_of_week: DayOfWeek;
+  start_time: string;
+  end_time: string;
+  course_name: string;
+  lecturer: string;
+  room: string;
+  sort_order: number;
+  created_at?: string;
+}
+
+export interface AcademicAnnouncement {
+  id: string;
+  title: string;
+  content: string;
+  category: "Pengumuman" | "Tautan Penting";
+  url: string | null;
+  is_internal: boolean;
+  is_pinned: boolean;
+  published_at: string;
+}
+
+export interface GalleryItem {
+  id: string;
+  title: string;
+  category: GalleryCategory;
+  image_url: string;
+  caption: string;
+  event_date: string;
+  created_at?: string;
+}
+
+export interface GuestbookEntry {
+  id: string;
+  sender_name: string;
+  role: GuestbookRole;
+  rombel: string;
+  message: string;
+  status: ModerationStatus;
+  created_at?: string;
+}

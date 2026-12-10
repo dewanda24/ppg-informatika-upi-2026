@@ -1,0 +1,2181 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ShieldCheck,
+  LogOut,
+  Check,
+  X,
+  Trash2,
+  Plus,
+  Pencil,
+  Settings,
+  Users,
+  BookOpen,
+  Calendar,
+  MapPin,
+  Clock,
+  GraduationCap,
+  Image as ImageIcon,
+  MessageSquare,
+  Upload,
+  ExternalLink,
+  AlertTriangle,
+  Star,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { compressImage } from "@/lib/image-compress";
+import type {
+  AcademicAnnouncement,
+  AcademicSchedule,
+  DayOfWeek,
+  GalleryCategory,
+  GalleryItem,
+  GuestbookEntry,
+  Member,
+  Mentor,
+  MentorRole,
+  ModerationStatus,
+  PplSchool,
+  Rombel,
+  SchoolLevel,
+  SiteSettings,
+  TimelineEvent,
+  TimelineStatus,
+  WorkItem,
+} from "@/types/database";
+
+type AdminTab =
+  | "moderation"
+  | "settings"
+  | "academic"
+  | "schools"
+  | "timeline"
+  | "mentors"
+  | "gallery"
+  | "members";
+
+interface AdminDashboardProps {
+  isDemoMode: boolean;
+  userEmail: string;
+  initialSettings: SiteSettings;
+  initialMembers: Member[];
+  initialWorks: WorkItem[];
+  initialGuestbook: GuestbookEntry[];
+  initialSchools: PplSchool[];
+  initialTimeline: TimelineEvent[];
+  initialSchedules: AcademicSchedule[];
+  initialAnnouncements: AcademicAnnouncement[];
+  initialMentors: Mentor[];
+  initialGallery: GalleryItem[];
+}
+
+export function AdminDashboard({
+  isDemoMode,
+  userEmail,
+  initialSettings,
+  initialMembers,
+  initialWorks,
+  initialGuestbook,
+  initialSchools,
+  initialTimeline,
+  initialSchedules,
+  initialAnnouncements,
+  initialMentors,
+  initialGallery,
+}: AdminDashboardProps) {
+  const router = useRouter();
+  const [tab, setTab] = useState<AdminTab>("moderation");
+  const [toast, setToast] = useState<string>("");
+
+  const [settings, setSettings] = useState<SiteSettings>(initialSettings);
+  const [members, setMembers] = useState<Member[]>(initialMembers);
+  const [works, setWorks] = useState<WorkItem[]>(initialWorks);
+  const [guestbook, setGuestbook] = useState<GuestbookEntry[]>(initialGuestbook);
+  const [schools, setSchools] = useState<PplSchool[]>(initialSchools);
+  const [timeline, setTimeline] = useState<TimelineEvent[]>(initialTimeline);
+  const [schedules, setSchedules] = useState<AcademicSchedule[]>(initialSchedules);
+  const [announcements, setAnnouncements] =
+    useState<AcademicAnnouncement[]>(initialAnnouncements);
+  const [mentors, setMentors] = useState<Mentor[]>(initialMentors);
+  const [gallery, setGallery] = useState<GalleryItem[]>(initialGallery);
+
+  // Edit IDs for inline edit mode
+  const [editSchoolId, setEditSchoolId] = useState<string | null>(null);
+  const [editScheduleId, setEditScheduleId] = useState<string | null>(null);
+  const [editAnnouncementId, setEditAnnouncementId] = useState<string | null>(null);
+  const [editMentorId, setEditMentorId] = useState<string | null>(null);
+  const [editTimelineId, setEditTimelineId] = useState<string | null>(null);
+
+  // Forms State
+  const [schoolForm, setSchoolForm] = useState({
+    name: "",
+    level: "SMK" as SchoolLevel,
+    address: "",
+    latitude: "-6.9034",
+    longitude: "107.6186",
+  });
+  const [scheduleForm, setScheduleForm] = useState({
+    rombel: "A" as Rombel,
+    day_of_week: "Senin" as DayOfWeek,
+    start_time: "08:00",
+    end_time: "10:30",
+    course_name: "",
+    lecturer: "",
+    room: "",
+  });
+  const [announcementForm, setAnnouncementForm] = useState({
+    title: "",
+    content: "",
+    category: "Pengumuman" as "Pengumuman" | "Tautan Penting",
+    url: "",
+    is_internal: false,
+    is_pinned: false,
+  });
+  const [mentorForm, setMentorForm] = useState({
+    full_name: "",
+    role: "Dosen UPI" as MentorRole,
+    institution: "Universitas Pendidikan Indonesia",
+    note: "",
+  });
+  const [timelineForm, setTimelineForm] = useState({
+    title: "",
+    phase: "Semester 1",
+    event_date: "",
+    description: "",
+    status: "upcoming" as TimelineStatus,
+  });
+  const [newGallery, setNewGallery] = useState({
+    title: "",
+    category: "Perkuliahan" as GalleryCategory,
+    caption: "",
+    event_date: "",
+    image_url: "",
+  });
+  const [heroFile, setHeroFile] = useState<File | null>(null);
+  const [galleryFile, setGalleryFile] = useState<File | null>(null);
+  const [savingSettings, setSavingSettings] = useState(false);
+
+  const notify = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(""), 3500);
+  };
+
+  const handleLogout = async () => {
+    const supabase = createClient();
+    if (supabase) await supabase.auth.signOut();
+    router.push("/admin/login");
+    router.refresh();
+  };
+
+  async function uploadToStorage(
+    file: File,
+    folder: string,
+    maxWidth = 1800
+  ): Promise<string> {
+    const supabase = createClient();
+    if (!supabase) throw new Error("Supabase belum terhubung.");
+    const compressed = await compressImage(file, {
+      maxWidth,
+      maxHeight: maxWidth,
+      quality: 0.84,
+    });
+    const ext = compressed.name.split(".").pop() || "webp";
+    const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+    const { error } = await supabase.storage
+      .from("uploads")
+      .upload(path, compressed, { contentType: compressed.type });
+    if (error) throw new Error(error.message);
+    return supabase.storage.from("uploads").getPublicUrl(path).data.publicUrl;
+  }
+
+  // ---- Moderation Handlers ----
+  const approveMember = async (m: Member) => {
+    if (m.target_member_id) {
+      const existing = members.find((x) => x.id === m.target_member_id);
+      const mergedPayload = {
+        full_name: m.full_name,
+        nickname: m.nickname,
+        rombel: m.rombel,
+        photo_url: m.photo_url || existing?.photo_url || null,
+        ppl_school_id: m.ppl_school_id ?? existing?.ppl_school_id ?? null,
+        specialties:
+          m.specialties?.length > 0
+            ? m.specialties
+            : existing?.specialties || [],
+        open_to_collaborate: m.open_to_collaborate,
+        quote: m.quote || existing?.quote || "",
+        bio: m.bio || existing?.bio || "",
+        cv_url: m.cv_url || existing?.cv_url || null,
+        portfolio_url: m.portfolio_url || existing?.portfolio_url || null,
+        linkedin_url: m.linkedin_url || existing?.linkedin_url || null,
+        github_url: m.github_url || existing?.github_url || null,
+        instagram_url: m.instagram_url || existing?.instagram_url || null,
+        status: "approved" as const,
+      };
+
+      if (!isDemoMode) {
+        const supabase = createClient()!;
+        const { error: updErr } = await supabase
+          .from("members")
+          .update(mergedPayload)
+          .eq("id", m.target_member_id);
+        if (updErr) return notify(`Error update profil: ${updErr.message}`);
+
+        const { error: delErr } = await supabase
+          .from("members")
+          .delete()
+          .eq("id", m.id);
+        if (delErr) return notify(`Error hapus antrean: ${delErr.message}`);
+      }
+
+      setMembers((prev) =>
+        prev
+          .filter((x) => x.id !== m.id)
+          .map((x) =>
+            x.id === m.target_member_id ? { ...x, ...mergedPayload } : x
+          )
+      );
+      notify("Profil berhasil diperbarui & digabungkan tanpa duplikat!");
+      return;
+    }
+
+    await updateStatus("members", m.id, "approved");
+  };
+
+  const updateStatus = async (
+    table: "members" | "works" | "guestbook",
+    id: string,
+    status: ModerationStatus
+  ) => {
+    if (!isDemoMode) {
+      const supabase = createClient()!;
+      const { error } = await supabase.from(table).update({ status }).eq("id", id);
+      if (error) return notify(`Error: ${error.message}`);
+    }
+    if (table === "members")
+      setMembers((prev) => prev.map((m) => (m.id === id ? { ...m, status } : m)));
+    if (table === "works")
+      setWorks((prev) => prev.map((w) => (w.id === id ? { ...w, status } : w)));
+    if (table === "guestbook")
+      setGuestbook((prev) => prev.map((g) => (g.id === id ? { ...g, status } : g)));
+    notify(`Status diperbarui menjadi "${status}".`);
+  };
+
+  const deleteRow = async (
+    table:
+      | "members"
+      | "works"
+      | "guestbook"
+      | "ppl_schools"
+      | "timeline_events"
+      | "academic_schedules"
+      | "academic_announcements"
+      | "mentors"
+      | "gallery_items",
+    id: string
+  ) => {
+    if (!isDemoMode) {
+      const supabase = createClient()!;
+      const { error } = await supabase.from(table).delete().eq("id", id);
+      if (error) return notify(`Error: ${error.message}`);
+    }
+    if (table === "members") setMembers((p) => p.filter((x) => x.id !== id));
+    if (table === "works") setWorks((p) => p.filter((x) => x.id !== id));
+    if (table === "guestbook") setGuestbook((p) => p.filter((x) => x.id !== id));
+    if (table === "ppl_schools") setSchools((p) => p.filter((x) => x.id !== id));
+    if (table === "timeline_events") setTimeline((p) => p.filter((x) => x.id !== id));
+    if (table === "academic_schedules") setSchedules((p) => p.filter((x) => x.id !== id));
+    if (table === "academic_announcements")
+      setAnnouncements((p) => p.filter((x) => x.id !== id));
+    if (table === "mentors") setMentors((p) => p.filter((x) => x.id !== id));
+    if (table === "gallery_items") setGallery((p) => p.filter((x) => x.id !== id));
+    notify("Data berhasil dihapus.");
+  };
+
+  // ---- Site Settings Save ----
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingSettings(true);
+    try {
+      let heroUrl = settings.hero_image_url;
+      if (heroFile && !isDemoMode) {
+        notify("Mengonversi & mengunggah foto kelas...");
+        heroUrl = await uploadToStorage(heroFile, "hero", 2000);
+      }
+      const updated = { ...settings, hero_image_url: heroUrl };
+      if (!isDemoMode) {
+        const supabase = createClient()!;
+        const { submission_code, ...publicSettings } = updated;
+        const { error } = await supabase
+          .from("site_settings")
+          .upsert({ ...publicSettings, submission_code: "", id: 1 });
+        if (error) throw error;
+
+        if (submission_code && submission_code.trim()) {
+          const { error: secErr } = await supabase
+            .from("app_secrets")
+            .upsert({ id: 1, submission_code: submission_code.trim() });
+          if (secErr) throw secErr;
+        }
+      }
+      setSettings(updated);
+      setHeroFile(null);
+      notify("Pengaturan situs & foto hero berhasil disimpan!");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Gagal menyimpan pengaturan.");
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  // ---- Save School (Create / Update) ----
+  const handleSaveSchool = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload = {
+      name: schoolForm.name.trim(),
+      level: schoolForm.level,
+      address: schoolForm.address.trim(),
+      latitude: parseFloat(schoolForm.latitude),
+      longitude: parseFloat(schoolForm.longitude),
+      photo_url: null,
+    };
+    if (editSchoolId) {
+      if (!isDemoMode) {
+        const supabase = createClient()!;
+        const { error } = await supabase
+          .from("ppl_schools")
+          .update(payload)
+          .eq("id", editSchoolId);
+        if (error) return notify(`Error: ${error.message}`);
+      }
+      setSchools((p) =>
+        p.map((s) => (s.id === editSchoolId ? { ...s, ...payload } : s))
+      );
+      setEditSchoolId(null);
+      notify("Data sekolah PPL diperbarui!");
+    } else {
+      if (isDemoMode) {
+        setSchools((p) => [...p, { ...payload, id: `demo-${Date.now()}` }]);
+      } else {
+        const supabase = createClient()!;
+        const { data, error } = await supabase
+          .from("ppl_schools")
+          .insert(payload)
+          .select()
+          .single();
+        if (error) return notify(`Error: ${error.message}`);
+        setSchools((p) => [...p, data as PplSchool]);
+      }
+      notify("Sekolah mitra PPL ditambahkan!");
+    }
+    setSchoolForm({
+      name: "",
+      level: "SMK",
+      address: "",
+      latitude: "-6.9034",
+      longitude: "107.6186",
+    });
+  };
+
+  // ---- Save Schedule (Create / Update) ----
+  const handleSaveSchedule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editScheduleId) {
+      if (!isDemoMode) {
+        const supabase = createClient()!;
+        const { error } = await supabase
+          .from("academic_schedules")
+          .update(scheduleForm)
+          .eq("id", editScheduleId);
+        if (error) return notify(`Error: ${error.message}`);
+      }
+      setSchedules((p) =>
+        p.map((s) => (s.id === editScheduleId ? { ...s, ...scheduleForm } : s))
+      );
+      setEditScheduleId(null);
+      notify("Jadwal kuliah diperbarui!");
+    } else {
+      const payload = {
+        ...scheduleForm,
+        semester: 1 as const,
+        sort_order: schedules.length + 1,
+      };
+      if (isDemoMode) {
+        setSchedules((p) => [...p, { ...payload, id: `sc-${Date.now()}` }]);
+      } else {
+        const supabase = createClient()!;
+        const { data, error } = await supabase
+          .from("academic_schedules")
+          .insert(payload)
+          .select()
+          .single();
+        if (error) return notify(`Error: ${error.message}`);
+        setSchedules((p) => [...p, data as AcademicSchedule]);
+      }
+      notify("Jadwal kuliah ditambahkan!");
+    }
+    setScheduleForm({
+      ...scheduleForm,
+      course_name: "",
+      lecturer: "",
+      room: "",
+    });
+  };
+
+  // ---- Save Announcement (Create / Update) ----
+  const handleSaveAnnouncement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload = {
+      title: announcementForm.title.trim(),
+      content: announcementForm.content.trim(),
+      category: announcementForm.category,
+      url: announcementForm.url.trim() || null,
+      is_internal: announcementForm.is_internal,
+      is_pinned: announcementForm.is_pinned,
+    };
+    if (editAnnouncementId) {
+      if (!isDemoMode) {
+        const supabase = createClient()!;
+        const { error } = await supabase
+          .from("academic_announcements")
+          .update(payload)
+          .eq("id", editAnnouncementId);
+        if (error) return notify(`Error: ${error.message}`);
+      }
+      setAnnouncements((p) =>
+        p.map((a) => (a.id === editAnnouncementId ? { ...a, ...payload } : a))
+      );
+      setEditAnnouncementId(null);
+      notify("Pengumuman / tautan diperbarui!");
+    } else {
+      if (isDemoMode) {
+        setAnnouncements((p) => [
+          { ...payload, id: `an-${Date.now()}`, published_at: new Date().toISOString() },
+          ...p,
+        ]);
+      } else {
+        const supabase = createClient()!;
+        const { data, error } = await supabase
+          .from("academic_announcements")
+          .insert(payload)
+          .select()
+          .single();
+        if (error) return notify(`Error: ${error.message}`);
+        setAnnouncements((p) => [data as AcademicAnnouncement, ...p]);
+      }
+      notify("Pengumuman / tautan ditambahkan!");
+    }
+    setAnnouncementForm({
+      title: "",
+      content: "",
+      category: "Pengumuman",
+      url: "",
+      is_internal: false,
+      is_pinned: false,
+    });
+  };
+
+  // ---- Timeline Status & Create / Update ----
+  const handleTimelineStatus = async (id: string, status: TimelineStatus) => {
+    if (!isDemoMode) {
+      const supabase = createClient()!;
+      const { error } = await supabase
+        .from("timeline_events")
+        .update({ status })
+        .eq("id", id);
+      if (error) return notify(`Error: ${error.message}`);
+    }
+    setTimeline((p) => p.map((t) => (t.id === id ? { ...t, status } : t)));
+    notify("Status timeline diperbarui!");
+  };
+
+  const handleSaveTimeline = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editTimelineId) {
+      if (!isDemoMode) {
+        const supabase = createClient()!;
+        const { error } = await supabase
+          .from("timeline_events")
+          .update(timelineForm)
+          .eq("id", editTimelineId);
+        if (error) return notify(`Error: ${error.message}`);
+      }
+      setTimeline((p) =>
+        p.map((t) => (t.id === editTimelineId ? { ...t, ...timelineForm } : t))
+      );
+      setEditTimelineId(null);
+      notify("Agenda timeline diperbarui!");
+    } else {
+      const payload = {
+        ...timelineForm,
+        image_url: null,
+        sort_order: timeline.length + 1,
+      };
+      if (isDemoMode) {
+        setTimeline((p) => [...p, { ...payload, id: `tl-${Date.now()}` }]);
+      } else {
+        const supabase = createClient()!;
+        const { data, error } = await supabase
+          .from("timeline_events")
+          .insert(payload)
+          .select()
+          .single();
+        if (error) return notify(`Error: ${error.message}`);
+        setTimeline((p) => [...p, data as TimelineEvent]);
+      }
+      notify("Agenda timeline ditambahkan!");
+    }
+    setTimelineForm({
+      title: "",
+      phase: "Semester 1",
+      event_date: "",
+      description: "",
+      status: "upcoming",
+    });
+  };
+
+  // ---- Save Mentor (Create / Update) ----
+  const handleSaveMentor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editMentorId) {
+      if (!isDemoMode) {
+        const supabase = createClient()!;
+        const { error } = await supabase
+          .from("mentors")
+          .update(mentorForm)
+          .eq("id", editMentorId);
+        if (error) return notify(`Error: ${error.message}`);
+      }
+      setMentors((p) =>
+        p.map((m) => (m.id === editMentorId ? { ...m, ...mentorForm } : m))
+      );
+      setEditMentorId(null);
+      notify("Data Dosen / Guru Pamong diperbarui!");
+    } else {
+      const payload = {
+        ...mentorForm,
+        photo_url: null,
+        sort_order: mentors.length + 1,
+      };
+      if (isDemoMode) {
+        setMentors((p) => [...p, { ...payload, id: `mt-${Date.now()}` }]);
+      } else {
+        const supabase = createClient()!;
+        const { data, error } = await supabase
+          .from("mentors")
+          .insert(payload)
+          .select()
+          .single();
+        if (error) return notify(`Error: ${error.message}`);
+        setMentors((p) => [...p, data as Mentor]);
+      }
+      notify("Data Dosen / Guru Pamong ditambahkan!");
+    }
+    setMentorForm({
+      full_name: "",
+      role: "Dosen UPI",
+      institution: "Universitas Pendidikan Indonesia",
+      note: "",
+    });
+  };
+
+  // ---- Add Gallery ----
+  const handleAddGallery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      let imageUrl = newGallery.image_url.trim();
+      if (galleryFile && !isDemoMode) {
+        imageUrl = await uploadToStorage(galleryFile, "gallery", 1600);
+      }
+      if (!imageUrl) {
+        imageUrl = "/images/gallery-class.svg";
+      }
+      const payload = {
+        title: newGallery.title.trim(),
+        category: newGallery.category,
+        caption: newGallery.caption.trim(),
+        event_date: newGallery.event_date.trim(),
+        image_url: imageUrl,
+      };
+      if (isDemoMode) {
+        setGallery((p) => [{ ...payload, id: `g-${Date.now()}` }, ...p]);
+      } else {
+        const supabase = createClient()!;
+        const { data, error } = await supabase
+          .from("gallery_items")
+          .insert(payload)
+          .select()
+          .single();
+        if (error) throw error;
+        setGallery((p) => [data as GalleryItem, ...p]);
+      }
+      setNewGallery({
+        title: "",
+        category: "Perkuliahan",
+        caption: "",
+        event_date: "",
+        image_url: "",
+      });
+      setGalleryFile(null);
+      notify("Foto galeri ditambahkan!");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Gagal upload galeri.");
+    }
+  };
+
+  // ---- Assign Member School / Toggle Featured Work ----
+  const handleAssignSchool = async (memberId: string, schoolId: string) => {
+    const val = schoolId || null;
+    if (!isDemoMode) {
+      const supabase = createClient()!;
+      const { error } = await supabase
+        .from("members")
+        .update({ ppl_school_id: val })
+        .eq("id", memberId);
+      if (error) return notify(`Error: ${error.message}`);
+    }
+    setMembers((p) =>
+      p.map((m) => (m.id === memberId ? { ...m, ppl_school_id: val } : m))
+    );
+    notify("Sekolah PPL anggota diperbarui!");
+  };
+
+  const handleToggleFeaturedWork = async (work: WorkItem) => {
+    const next = !work.is_featured;
+    if (!isDemoMode) {
+      const supabase = createClient()!;
+      const { error } = await supabase
+        .from("works")
+        .update({ is_featured: next })
+        .eq("id", work.id);
+      if (error) return notify(`Error: ${error.message}`);
+    }
+    setWorks((p) =>
+      p.map((w) => (w.id === work.id ? { ...w, is_featured: next } : w))
+    );
+    notify(next ? "Ditandai sebagai Sorotan!" : "Dihapus dari Sorotan.");
+  };
+
+  const pendingMembers = members.filter((m) => m.status === "pending");
+  const pendingWorks = works.filter((w) => w.status === "pending");
+  const pendingGuestbook = guestbook.filter((g) => g.status === "pending");
+  const totalPending =
+    pendingMembers.length + pendingWorks.length + pendingGuestbook.length;
+
+  const inputCls =
+    "w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-upi-500";
+  const labelCls =
+    "block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1";
+
+  const TABS: {
+    id: AdminTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
+  }[] = [
+    { id: "moderation", label: "Moderasi", icon: ShieldCheck, badge: totalPending },
+    { id: "settings", label: "Pengaturan & Hero", icon: Settings },
+    { id: "academic", label: "Jadwal & Info", icon: Calendar },
+    { id: "schools", label: "Sekolah PPL", icon: MapPin },
+    { id: "timeline", label: "Timeline", icon: Clock },
+    { id: "mentors", label: "Dosen & GP", icon: GraduationCap },
+    { id: "gallery", label: "Galeri", icon: ImageIcon },
+    { id: "members", label: "Anggota & Karya", icon: Users },
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#F7F7F5] dark:bg-slate-950">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-upi-600 to-upi-800 text-white flex items-center justify-center">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
+                Admin Panel • {settings.site_name}
+              </h1>
+              <p className="text-[11px] font-mono text-slate-500">{userEmail}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Lihat Website</span>
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-slate-800 text-white hover:bg-upi-600 transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Keluar</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {isDemoMode && (
+          <div className="mb-6 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-start gap-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+            <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-amber-600" />
+            <div>
+              <strong>Mode Preview Lokal (Tanpa Supabase):</strong> Perubahan hanya
+              sementara di memori browser. Isi <code>.env.local</code> untuk menyimpan
+              permanen.
+            </div>
+          </div>
+        )}
+
+        {toast && (
+          <div className="fixed bottom-6 right-6 z-50 px-5 py-3 rounded-2xl bg-slate-900 text-white text-sm font-semibold shadow-2xl border border-white/10">
+            {toast}
+          </div>
+        )}
+
+        {/* Navigation Pills */}
+        <div className="flex flex-wrap gap-2 mb-8">
+          {TABS.map((t) => {
+            const Icon = t.icon;
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                  active
+                    ? "bg-upi-600 text-white shadow-sm"
+                    : "glass-card text-slate-700 dark:text-slate-300 hover:border-upi-300"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{t.label}</span>
+                {typeof t.badge === "number" && t.badge > 0 && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-400 text-slate-950 font-extrabold">
+                    {t.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* ============================================================
+            TAB 1: MODERASI PENDING
+        ============================================================ */}
+        {tab === "moderation" && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                { label: "Menunggu Moderasi", val: totalPending, color: "text-amber-600" },
+                { label: "Total Anggota", val: members.length, color: "text-upi-600" },
+                { label: "Total Karya", val: works.length, color: "text-tech-600" },
+                { label: "Sekolah PPL", val: schools.length, color: "text-emerald-600" },
+              ].map((s) => (
+                <div key={s.label} className="glass-card rounded-2xl p-5">
+                  <p className="text-xs font-mono text-slate-500">{s.label}</p>
+                  <p className={`mt-1 text-3xl font-extrabold font-mono ${s.color}`}>
+                    {s.val}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {totalPending === 0 ? (
+              <div className="glass-card rounded-2xl p-10 text-center">
+                <Check className="w-10 h-10 text-emerald-500 mx-auto mb-3" />
+                <h2 className="font-bold text-lg text-slate-900 dark:text-white">
+                  Semua Antrean Moderasi Bersih!
+                </h2>
+                <p className="text-sm text-slate-500 mt-1">
+                  Kiriman baru dari teman-teman Kelas A &amp; B melalui halaman /submit akan
+                  muncul di sini.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {pendingMembers.map((m) => (
+                  <div
+                    key={m.id}
+                    className="glass-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
+                    <div className="flex items-start gap-3.5">
+                      {m.photo_url && (
+                        <img
+                          src={m.photo_url}
+                          alt={m.full_name}
+                          className="w-12 h-12 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-slate-700"
+                        />
+                      )}
+                      <div>
+                        <span
+                          className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded ${
+                            m.target_member_id
+                              ? "bg-tech-50 text-tech-700"
+                              : "bg-upi-50 text-upi-700"
+                          }`}
+                        >
+                          {m.target_member_id
+                            ? `UPDATE PROFIL (ANTI-DUPLIKAT) • KELAS ${m.rombel}`
+                            : `PROFIL ANGGOTA BARU • KELAS ${m.rombel}`}
+                        </span>
+                        <h3 className="mt-1 font-bold text-slate-900 dark:text-white">
+                          {m.full_name}
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          {m.quote || m.bio || "Melengkapi data profil / foto / tautan"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => approveMember(m)}
+                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700"
+                      >
+                        <Check className="w-3.5 h-3.5" />{" "}
+                        {m.target_member_id ? "Setujui & Gabungkan" : "Setujui"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateStatus("members", m.id, "rejected")}
+                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold bg-red-600 text-white hover:bg-red-700"
+                      >
+                        <X className="w-3.5 h-3.5" /> Tolak
+                      </button>
+                    </div>
+                  </div>
+                ))}
+
+                {pendingWorks.map((w) => (
+                  <div
+                    key={w.id}
+                    className="glass-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
+                    <div>
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-tech-50 text-tech-700">
+                        KARYA • {w.category}
+                      </span>
+                      <h3 className="mt-1 font-bold text-slate-900 dark:text-white">
+                        {w.title}
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        {w.author_name} • {w.description}
+                      </p>
+                    </div>
+                    <div className="flex gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => updateStatus("works", w.id, "approved")}
+                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700"
+                      >
+                        <Check className="w-3.5 h-3.5" /> Setujui
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateStatus("works", w.id, "rejected")}
+                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold bg-red-600 text-white hover:bg-red-700"
+                      >
+                        <X className="w-3.5 h-3.5" /> Tolak
+                      </button>
+                    </div>
+                  </div>
+                ))}
+
+                {pendingGuestbook.map((g) => (
+                  <div
+                    key={g.id}
+                    className="glass-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
+                    <div>
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-700">
+                        KESAN &amp; PESAN • {g.role}
+                      </span>
+                      <h3 className="mt-1 font-bold text-slate-900 dark:text-white">
+                        {g.sender_name}
+                      </h3>
+                      <p className="text-xs text-slate-500">&ldquo;{g.message}&rdquo;</p>
+                    </div>
+                    <div className="flex gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => updateStatus("guestbook", g.id, "approved")}
+                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700"
+                      >
+                        <Check className="w-3.5 h-3.5" /> Setujui
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateStatus("guestbook", g.id, "rejected")}
+                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold bg-red-600 text-white hover:bg-red-700"
+                      >
+                        <X className="w-3.5 h-3.5" /> Tolak
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ============================================================
+            TAB 2: PENGATURAN SITUS & FOTO HERO KELAS
+        ============================================================ */}
+        {tab === "settings" && (
+          <form
+            onSubmit={handleSaveSettings}
+            className="glass-card rounded-3xl p-6 sm:p-8 max-w-3xl space-y-5"
+          >
+            <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+              Pengaturan Identitas, Foto Hero Kelas &amp; Kode Akses
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className={labelCls}>Nama / Brand Angkatan</label>
+                <input
+                  type="text"
+                  value={settings.site_name}
+                  onChange={(e) =>
+                    setSettings({ ...settings, site_name: e.target.value })
+                  }
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Label Gelombang / Tahun</label>
+                <input
+                  type="text"
+                  value={settings.cohort_label}
+                  onChange={(e) =>
+                    setSettings({ ...settings, cohort_label: e.target.value })
+                  }
+                  className={inputCls}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className={labelCls}>Slogan / Tagline</label>
+              <input
+                type="text"
+                value={settings.tagline}
+                onChange={(e) =>
+                  setSettings({ ...settings, tagline: e.target.value })
+                }
+                className={inputCls}
+              />
+            </div>
+
+            {/* Preview Foto Hero Saat Ini */}
+            <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-900">
+              <div className="relative h-44 sm:h-52">
+                <img
+                  src={settings.hero_image_url || "/images/hero-class.svg"}
+                  alt="Preview Foto Hero"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute bottom-2 left-2 px-2.5 py-1 rounded-lg bg-black/60 text-white text-[11px] font-mono">
+                  Preview Foto Hero Aktif
+                </div>
+              </div>
+              {settings.hero_image_url?.toLowerCase().endsWith(".heic") && (
+                <div className="p-3 bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 text-xs">
+                  <strong>Catatan:</strong> File <code>.HEIC</code> bawaan iPhone tidak
+                  bisa tampil di Chrome/Windows. Upload ulang foto kamu sekarang — sistem
+                  akan otomatis mengonversinya ke <strong>WebP</strong> agar tampil di
+                  semua browser!
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className={labelCls}>
+                  Upload Foto Kelas (JPG / PNG / WebP / HEIC iPhone • Auto-Kompres)
+                </label>
+                <label className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 cursor-pointer text-xs">
+                  <Upload className="w-4 h-4 text-upi-500" />
+                  <span className="truncate">
+                    {heroFile ? heroFile.name : "Pilih foto kelas baru..."}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*,.heic,.heif"
+                    onChange={(e) => setHeroFile(e.target.files?.[0] || null)}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+              <div>
+                <label className={labelCls}>Atau URL Foto Hero</label>
+                <input
+                  type="text"
+                  value={settings.hero_image_url || ""}
+                  onChange={(e) =>
+                    setSettings({ ...settings, hero_image_url: e.target.value })
+                  }
+                  className={inputCls}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className={labelCls}>Status Fase Aktif</label>
+                <input
+                  type="text"
+                  value={settings.current_phase}
+                  onChange={(e) =>
+                    setSettings({ ...settings, current_phase: e.target.value })
+                  }
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Label Countdown</label>
+                <input
+                  type="text"
+                  value={settings.countdown_label}
+                  onChange={(e) =>
+                    setSettings({ ...settings, countdown_label: e.target.value })
+                  }
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Tanggal Target Countdown</label>
+                <input
+                  type="datetime-local"
+                  value={
+                    settings.countdown_target_date
+                      ? settings.countdown_target_date.slice(0, 16)
+                      : ""
+                  }
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      countdown_target_date: e.target.value
+                        ? new Date(e.target.value).toISOString()
+                        : null,
+                    })
+                  }
+                  className={inputCls}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className={labelCls}>Kode Akses Form /submit &amp; Internal</label>
+                <input
+                  type="text"
+                  value={settings.submission_code}
+                  onChange={(e) =>
+                    setSettings({ ...settings, submission_code: e.target.value })
+                  }
+                  className={`${inputCls} font-mono`}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Instagram Angkatan</label>
+                <input
+                  type="url"
+                  value={settings.instagram_url || ""}
+                  onChange={(e) =>
+                    setSettings({ ...settings, instagram_url: e.target.value })
+                  }
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Email Kontak</label>
+                <input
+                  type="email"
+                  value={settings.email || ""}
+                  onChange={(e) =>
+                    setSettings({ ...settings, email: e.target.value })
+                  }
+                  className={inputCls}
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingSettings}
+              className="px-6 py-2.5 rounded-xl text-sm font-bold bg-upi-600 hover:bg-upi-700 disabled:opacity-60 text-white transition-colors"
+            >
+              {savingSettings
+                ? "Mengonversi & Menyimpan..."
+                : "Simpan Pengaturan Situs"}
+            </button>
+          </form>
+        )}
+
+        {/* ============================================================
+            TAB 3: JADWAL KULIAH & PENGUMUMAN AKADEMIK (DENGAN EDIT)
+        ============================================================ */}
+        {tab === "academic" && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            {/* Jadwal */}
+            <div className="space-y-4">
+              <form
+                onSubmit={handleSaveSchedule}
+                className="glass-card rounded-2xl p-5 space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="font-extrabold text-base flex items-center gap-2">
+                    {editScheduleId ? (
+                      <Pencil className="w-4 h-4 text-amber-600" />
+                    ) : (
+                      <Plus className="w-4 h-4 text-upi-600" />
+                    )}
+                    {editScheduleId ? "Edit Jadwal Kuliah" : "Tambah Jadwal Kuliah"}
+                  </h3>
+                  {editScheduleId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditScheduleId(null);
+                        setScheduleForm({
+                          rombel: "A",
+                          day_of_week: "Senin",
+                          start_time: "08:00",
+                          end_time: "10:30",
+                          course_name: "",
+                          lecturer: "",
+                          room: "",
+                        });
+                      }}
+                      className="text-xs font-bold text-slate-500 hover:text-slate-900"
+                    >
+                      Batal
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <select
+                    value={scheduleForm.rombel}
+                    onChange={(e) =>
+                      setScheduleForm({
+                        ...scheduleForm,
+                        rombel: e.target.value as Rombel,
+                      })
+                    }
+                    className={inputCls}
+                  >
+                    <option value="A">Kelas A</option>
+                    <option value="B">Kelas B</option>
+                  </select>
+                  <select
+                    value={scheduleForm.day_of_week}
+                    onChange={(e) =>
+                      setScheduleForm({
+                        ...scheduleForm,
+                        day_of_week: e.target.value as DayOfWeek,
+                      })
+                    }
+                    className={inputCls}
+                  >
+                    {["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"].map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    required
+                    value={scheduleForm.start_time}
+                    onChange={(e) =>
+                      setScheduleForm({ ...scheduleForm, start_time: e.target.value })
+                    }
+                    placeholder="Mulai (08:00)"
+                    className={inputCls}
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={scheduleForm.end_time}
+                    onChange={(e) =>
+                      setScheduleForm({ ...scheduleForm, end_time: e.target.value })
+                    }
+                    placeholder="Selesai (10:30)"
+                    className={inputCls}
+                  />
+                </div>
+                <input
+                  type="text"
+                  required
+                  value={scheduleForm.course_name}
+                  onChange={(e) =>
+                    setScheduleForm({ ...scheduleForm, course_name: e.target.value })
+                  }
+                  placeholder="Nama Mata Kuliah"
+                  className={inputCls}
+                />
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    value={scheduleForm.lecturer}
+                    onChange={(e) =>
+                      setScheduleForm({ ...scheduleForm, lecturer: e.target.value })
+                    }
+                    placeholder="Dosen Pengampu"
+                    className={inputCls}
+                  />
+                  <input
+                    type="text"
+                    value={scheduleForm.room}
+                    onChange={(e) =>
+                      setScheduleForm({ ...scheduleForm, room: e.target.value })
+                    }
+                    placeholder="Ruangan / Lab"
+                    className={inputCls}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-2.5 rounded-xl text-xs font-bold bg-upi-600 text-white hover:bg-upi-700"
+                >
+                  {editScheduleId ? "Simpan Perubahan Jadwal" : "Tambah Jadwal"}
+                </button>
+              </form>
+
+              <div className="space-y-2">
+                {schedules.map((s) => (
+                  <div
+                    key={s.id}
+                    className="glass-card rounded-xl p-3.5 flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div>
+                      <span className="font-mono font-bold text-upi-600">
+                        Kelas {s.rombel} • {s.day_of_week} ({s.start_time}–{s.end_time})
+                      </span>
+                      <p className="font-bold text-sm text-slate-900 dark:text-white">
+                        {s.course_name}
+                      </p>
+                      <p className="text-slate-500">
+                        {s.lecturer} • {s.room}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        title="Edit"
+                        onClick={() => {
+                          setEditScheduleId(s.id);
+                          setScheduleForm({
+                            rombel: s.rombel,
+                            day_of_week: s.day_of_week,
+                            start_time: s.start_time,
+                            end_time: s.end_time,
+                            course_name: s.course_name,
+                            lecturer: s.lecturer,
+                            room: s.room,
+                          });
+                        }}
+                        className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Hapus"
+                        onClick={() => deleteRow("academic_schedules", s.id)}
+                        className="p-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Pengumuman & Tautan */}
+            <div className="space-y-4">
+              <form
+                onSubmit={handleSaveAnnouncement}
+                className="glass-card rounded-2xl p-5 space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="font-extrabold text-base flex items-center gap-2">
+                    {editAnnouncementId ? (
+                      <Pencil className="w-4 h-4 text-amber-600" />
+                    ) : (
+                      <Plus className="w-4 h-4 text-tech-600" />
+                    )}
+                    {editAnnouncementId
+                      ? "Edit Pengumuman / Tautan"
+                      : "Tambah Pengumuman / Tautan"}
+                  </h3>
+                  {editAnnouncementId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditAnnouncementId(null);
+                        setAnnouncementForm({
+                          title: "",
+                          content: "",
+                          category: "Pengumuman",
+                          url: "",
+                          is_internal: false,
+                          is_pinned: false,
+                        });
+                      }}
+                      className="text-xs font-bold text-slate-500 hover:text-slate-900"
+                    >
+                      Batal
+                    </button>
+                  )}
+                </div>
+
+                <select
+                  value={announcementForm.category}
+                  onChange={(e) =>
+                    setAnnouncementForm({
+                      ...announcementForm,
+                      category: e.target.value as "Pengumuman" | "Tautan Penting",
+                    })
+                  }
+                  className={inputCls}
+                >
+                  <option value="Pengumuman">Pengumuman</option>
+                  <option value="Tautan Penting">Tautan Penting</option>
+                </select>
+                <input
+                  type="text"
+                  required
+                  value={announcementForm.title}
+                  onChange={(e) =>
+                    setAnnouncementForm({ ...announcementForm, title: e.target.value })
+                  }
+                  placeholder="Judul Pengumuman / Nama Tautan"
+                  className={inputCls}
+                />
+                <textarea
+                  rows={2}
+                  required
+                  value={announcementForm.content}
+                  onChange={(e) =>
+                    setAnnouncementForm({
+                      ...announcementForm,
+                      content: e.target.value,
+                    })
+                  }
+                  placeholder="Isi singkat..."
+                  className={inputCls}
+                />
+                <input
+                  type="text"
+                  value={announcementForm.url}
+                  onChange={(e) =>
+                    setAnnouncementForm({ ...announcementForm, url: e.target.value })
+                  }
+                  placeholder="URL tautan (opsional, https://... atau /submit)"
+                  className={inputCls}
+                />
+                <div className="flex flex-wrap gap-4 text-xs">
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={announcementForm.is_internal}
+                      onChange={(e) =>
+                        setAnnouncementForm({
+                          ...announcementForm,
+                          is_internal: e.target.checked,
+                        })
+                      }
+                    />
+                    Kunci dengan Kode Akses Angkatan (Internal)
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={announcementForm.is_pinned}
+                      onChange={(e) =>
+                        setAnnouncementForm({
+                          ...announcementForm,
+                          is_pinned: e.target.checked,
+                        })
+                      }
+                    />
+                    Sematkan (Pin)
+                  </label>
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-2.5 rounded-xl text-xs font-bold bg-tech-600 text-white hover:bg-tech-700"
+                >
+                  {editAnnouncementId ? "Simpan Perubahan" : "Publikasikan"}
+                </button>
+              </form>
+
+              <div className="space-y-2">
+                {announcements.map((a) => (
+                  <div
+                    key={a.id}
+                    className="glass-card rounded-xl p-3.5 flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div>
+                      <span className="font-mono font-bold text-tech-600">
+                        {a.category} {a.is_internal ? "• INTERNAL" : ""}
+                      </span>
+                      <p className="font-bold text-sm text-slate-900 dark:text-white">
+                        {a.title}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        title="Edit"
+                        onClick={() => {
+                          setEditAnnouncementId(a.id);
+                          setAnnouncementForm({
+                            title: a.title,
+                            content: a.content,
+                            category: a.category,
+                            url: a.url || "",
+                            is_internal: a.is_internal,
+                            is_pinned: a.is_pinned,
+                          });
+                        }}
+                        className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Hapus"
+                        onClick={() => deleteRow("academic_announcements", a.id)}
+                        className="p-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================
+            TAB 4: SEKOLAH MITRA PPL (DENGAN EDIT)
+        ============================================================ */}
+        {tab === "schools" && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <form
+              onSubmit={handleSaveSchool}
+              className="lg:col-span-5 glass-card rounded-2xl p-6 space-y-4 self-start"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-extrabold text-base">
+                  {editSchoolId ? "Edit Sekolah Mitra PPL" : "Tambah Sekolah Mitra PPL"}
+                </h3>
+                {editSchoolId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditSchoolId(null);
+                      setSchoolForm({
+                        name: "",
+                        level: "SMK",
+                        address: "",
+                        latitude: "-6.9034",
+                        longitude: "107.6186",
+                      });
+                    }}
+                    className="text-xs font-bold text-slate-500"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
+              <p className="text-xs text-slate-500">
+                Salin koordinat Latitude &amp; Longitude langsung dari klik kanan di
+                Google Maps agar pin muncul akurat di Peta Sebaran PPL.
+              </p>
+              <div>
+                <label className={labelCls}>Nama Sekolah *</label>
+                <input
+                  type="text"
+                  required
+                  value={schoolForm.name}
+                  onChange={(e) =>
+                    setSchoolForm({ ...schoolForm, name: e.target.value })
+                  }
+                  placeholder="Contoh: SMKN 4 Bandung"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Jenjang *</label>
+                <select
+                  value={schoolForm.level}
+                  onChange={(e) =>
+                    setSchoolForm({
+                      ...schoolForm,
+                      level: e.target.value as SchoolLevel,
+                    })
+                  }
+                  className={inputCls}
+                >
+                  <option value="SMK">SMK</option>
+                  <option value="SMA">SMA</option>
+                  <option value="SMP">SMP</option>
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Alamat Singkat *</label>
+                <input
+                  type="text"
+                  required
+                  value={schoolForm.address}
+                  onChange={(e) =>
+                    setSchoolForm({ ...schoolForm, address: e.target.value })
+                  }
+                  placeholder="Jl. Kliningan No. 6, Bandung"
+                  className={inputCls}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={labelCls}>Latitude *</label>
+                  <input
+                    type="text"
+                    required
+                    value={schoolForm.latitude}
+                    onChange={(e) =>
+                      setSchoolForm({ ...schoolForm, latitude: e.target.value })
+                    }
+                    className={`${inputCls} font-mono`}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Longitude *</label>
+                  <input
+                    type="text"
+                    required
+                    value={schoolForm.longitude}
+                    onChange={(e) =>
+                      setSchoolForm({ ...schoolForm, longitude: e.target.value })
+                    }
+                    className={`${inputCls} font-mono`}
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl text-sm font-bold bg-upi-600 text-white hover:bg-upi-700"
+              >
+                {editSchoolId ? "Simpan Perubahan Sekolah" : "Tambah ke Peta PPL"}
+              </button>
+            </form>
+
+            <div className="lg:col-span-7 space-y-3">
+              {schools.length === 0 ? (
+                <div className="glass-card rounded-2xl p-8 text-center text-sm text-slate-500">
+                  Belum ada sekolah mitra PPL yang diinput. Tambahkan saat penempatan PPL
+                  diumumkan!
+                </div>
+              ) : (
+                schools.map((sc) => (
+                  <div
+                    key={sc.id}
+                    className="glass-card rounded-2xl p-4 flex items-center justify-between gap-4"
+                  >
+                    <div>
+                      <span className="text-[11px] font-mono font-bold text-tech-600">
+                        {sc.level} • ({sc.latitude}, {sc.longitude})
+                      </span>
+                      <h4 className="font-bold text-slate-900 dark:text-white">
+                        {sc.name}
+                      </h4>
+                      <p className="text-xs text-slate-500">{sc.address}</p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        title="Edit"
+                        onClick={() => {
+                          setEditSchoolId(sc.id);
+                          setSchoolForm({
+                            name: sc.name,
+                            level: sc.level,
+                            address: sc.address,
+                            latitude: String(sc.latitude),
+                            longitude: String(sc.longitude),
+                          });
+                        }}
+                        className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Hapus"
+                        onClick={() => deleteRow("ppl_schools", sc.id)}
+                        className="p-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================
+            TAB 5: TIMELINE PERJALANAN (DENGAN EDIT)
+        ============================================================ */}
+        {tab === "timeline" && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <form
+              onSubmit={handleSaveTimeline}
+              className="lg:col-span-4 glass-card rounded-2xl p-5 space-y-3 self-start"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-extrabold text-base">
+                  {editTimelineId ? "Edit Agenda Timeline" : "Tambah Agenda Timeline"}
+                </h3>
+                {editTimelineId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditTimelineId(null);
+                      setTimelineForm({
+                        title: "",
+                        phase: "Semester 1",
+                        event_date: "",
+                        description: "",
+                        status: "upcoming",
+                      });
+                    }}
+                    className="text-xs font-bold text-slate-500"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
+              <input
+                type="text"
+                required
+                value={timelineForm.title}
+                onChange={(e) =>
+                  setTimelineForm({ ...timelineForm, title: e.target.value })
+                }
+                placeholder="Judul Tahapan"
+                className={inputCls}
+              />
+              <input
+                type="text"
+                required
+                value={timelineForm.phase}
+                onChange={(e) =>
+                  setTimelineForm({ ...timelineForm, phase: e.target.value })
+                }
+                placeholder="Fase (Semester 1 / Semester 2)"
+                className={inputCls}
+              />
+              <input
+                type="text"
+                required
+                value={timelineForm.event_date}
+                onChange={(e) =>
+                  setTimelineForm({ ...timelineForm, event_date: e.target.value })
+                }
+                placeholder="Waktu (Contoh: Mei 2027)"
+                className={inputCls}
+              />
+              <select
+                value={timelineForm.status}
+                onChange={(e) =>
+                  setTimelineForm({
+                    ...timelineForm,
+                    status: e.target.value as TimelineStatus,
+                  })
+                }
+                className={inputCls}
+              >
+                <option value="upcoming">Akan Ditempuh</option>
+                <option value="ongoing">Sedang Berlangsung</option>
+                <option value="completed">Selesai</option>
+              </select>
+              <textarea
+                rows={3}
+                value={timelineForm.description}
+                onChange={(e) =>
+                  setTimelineForm({ ...timelineForm, description: e.target.value })
+                }
+                placeholder="Deskripsi singkat..."
+                className={inputCls}
+              />
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl text-xs font-bold bg-upi-600 text-white hover:bg-upi-700"
+              >
+                {editTimelineId ? "Simpan Perubahan Timeline" : "Tambah Agenda"}
+              </button>
+            </form>
+
+            <div className="lg:col-span-8 space-y-3">
+              {timeline.map((ev) => (
+                <div
+                  key={ev.id}
+                  className="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div>
+                    <span className="text-xs font-mono text-slate-500">
+                      {ev.phase} • {ev.event_date}
+                    </span>
+                    <h4 className="font-bold text-slate-900 dark:text-white">
+                      {ev.title}
+                    </h4>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <select
+                      value={ev.status}
+                      onChange={(e) =>
+                        handleTimelineStatus(ev.id, e.target.value as TimelineStatus)
+                      }
+                      className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                    >
+                      <option value="completed">Selesai</option>
+                      <option value="ongoing">Sedang Berlangsung</option>
+                      <option value="upcoming">Akan Ditempuh</option>
+                    </select>
+                    <button
+                      type="button"
+                      title="Edit"
+                      onClick={() => {
+                        setEditTimelineId(ev.id);
+                        setTimelineForm({
+                          title: ev.title,
+                          phase: ev.phase,
+                          event_date: ev.event_date,
+                          description: ev.description,
+                          status: ev.status,
+                        });
+                      }}
+                      className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      title="Hapus"
+                      onClick={() => deleteRow("timeline_events", ev.id)}
+                      className="p-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================
+            TAB 6: DOSEN UPI & GURU PAMONG (DENGAN EDIT)
+        ============================================================ */}
+        {tab === "mentors" && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <form
+              onSubmit={handleSaveMentor}
+              className="lg:col-span-4 glass-card rounded-2xl p-5 space-y-3 self-start"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-extrabold text-base">
+                  {editMentorId
+                    ? "Edit Dosen / Guru Pamong"
+                    : "Tambah Dosen / Guru Pamong"}
+                </h3>
+                {editMentorId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditMentorId(null);
+                      setMentorForm({
+                        full_name: "",
+                        role: "Dosen UPI",
+                        institution: "Universitas Pendidikan Indonesia",
+                        note: "",
+                      });
+                    }}
+                    className="text-xs font-bold text-slate-500"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
+              <input
+                type="text"
+                required
+                value={mentorForm.full_name}
+                onChange={(e) =>
+                  setMentorForm({ ...mentorForm, full_name: e.target.value })
+                }
+                placeholder="Nama Lengkap & Gelar"
+                className={inputCls}
+              />
+              <select
+                value={mentorForm.role}
+                onChange={(e) =>
+                  setMentorForm({ ...mentorForm, role: e.target.value as MentorRole })
+                }
+                className={inputCls}
+              >
+                <option value="Dosen UPI">Dosen UPI</option>
+                <option value="Fasilitator">Fasilitator</option>
+                <option value="Guru Pamong">Guru Pamong</option>
+              </select>
+              <input
+                type="text"
+                required
+                value={mentorForm.institution}
+                onChange={(e) =>
+                  setMentorForm({ ...mentorForm, institution: e.target.value })
+                }
+                placeholder="Instansi / Sekolah Mitra"
+                className={inputCls}
+              />
+              <textarea
+                rows={3}
+                value={mentorForm.note}
+                onChange={(e) =>
+                  setMentorForm({ ...mentorForm, note: e.target.value })
+                }
+                placeholder="Catatan apresiasi / mata kuliah yang diampu..."
+                className={inputCls}
+              />
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl text-xs font-bold bg-upi-600 text-white hover:bg-upi-700"
+              >
+                {editMentorId ? "Simpan Perubahan Mentor" : "Simpan Mentor"}
+              </button>
+            </form>
+
+            <div className="lg:col-span-8 space-y-3">
+              {mentors.map((m) => (
+                <div
+                  key={m.id}
+                  className="glass-card rounded-2xl p-4 flex items-center justify-between gap-4"
+                >
+                  <div>
+                    <span className="text-[11px] font-mono font-bold text-upi-600">
+                      {m.role} • {m.institution}
+                    </span>
+                    <h4 className="font-bold text-slate-900 dark:text-white">
+                      {m.full_name}
+                    </h4>
+                    <p className="text-xs text-slate-500">{m.note}</p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      title="Edit"
+                      onClick={() => {
+                        setEditMentorId(m.id);
+                        setMentorForm({
+                          full_name: m.full_name,
+                          role: m.role,
+                          institution: m.institution,
+                          note: m.note,
+                        });
+                      }}
+                      className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      title="Hapus"
+                      onClick={() => deleteRow("mentors", m.id)}
+                      className="p-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================
+            TAB 7: GALERI FOTO (AUTO-KOMPRES)
+        ============================================================ */}
+        {tab === "gallery" && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <form
+              onSubmit={handleAddGallery}
+              className="lg:col-span-4 glass-card rounded-2xl p-5 space-y-3 self-start"
+            >
+              <h3 className="font-extrabold text-base">Tambah Foto Galeri</h3>
+              <input
+                type="text"
+                required
+                value={newGallery.title}
+                onChange={(e) =>
+                  setNewGallery({ ...newGallery, title: e.target.value })
+                }
+                placeholder="Judul Momen"
+                className={inputCls}
+              />
+              <select
+                value={newGallery.category}
+                onChange={(e) =>
+                  setNewGallery({
+                    ...newGallery,
+                    category: e.target.value as GalleryCategory,
+                  })
+                }
+                className={inputCls}
+              >
+                {[
+                  "Orientasi",
+                  "Perkuliahan",
+                  "Kebersamaan",
+                  "PPL",
+                  "Proyek Kepemimpinan",
+                ].map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                value={newGallery.event_date}
+                onChange={(e) =>
+                  setNewGallery({ ...newGallery, event_date: e.target.value })
+                }
+                placeholder="Bulan & Tahun (Contoh: Desember 2026)"
+                className={inputCls}
+              />
+              <label className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 cursor-pointer text-xs">
+                <Upload className="w-4 h-4 text-upi-500" />
+                <span className="truncate">
+                  {galleryFile
+                    ? galleryFile.name
+                    : "Upload foto (otomatis dikompres)..."}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*,.heic,.heif"
+                  onChange={(e) => setGalleryFile(e.target.files?.[0] || null)}
+                  className="hidden"
+                />
+              </label>
+              <input
+                type="text"
+                value={newGallery.image_url}
+                onChange={(e) =>
+                  setNewGallery({ ...newGallery, image_url: e.target.value })
+                }
+                placeholder="Atau tempel URL gambar..."
+                className={inputCls}
+              />
+              <textarea
+                rows={2}
+                value={newGallery.caption}
+                onChange={(e) =>
+                  setNewGallery({ ...newGallery, caption: e.target.value })
+                }
+                placeholder="Caption singkat..."
+                className={inputCls}
+              />
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl text-xs font-bold bg-upi-600 text-white hover:bg-upi-700"
+              >
+                Unggah ke Galeri
+              </button>
+            </form>
+
+            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {gallery.map((g) => (
+                <div
+                  key={g.id}
+                  className="glass-card rounded-2xl overflow-hidden flex flex-col justify-between"
+                >
+                  <img
+                    src={g.image_url}
+                    alt={g.title}
+                    className="w-full h-36 object-cover bg-slate-900"
+                  />
+                  <div className="p-4 flex items-start justify-between gap-2">
+                    <div>
+                      <span className="text-[10px] font-mono font-bold text-upi-600">
+                        {g.category} • {g.event_date}
+                      </span>
+                      <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+                        {g.title}
+                      </h4>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => deleteRow("gallery_items", g.id)}
+                      className="p-1.5 rounded-lg text-red-500 hover:bg-red-50"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================
+            TAB 8: KELOLA ANGGOTA, KARYA & KESAN PESAN
+        ============================================================ */}
+        {tab === "members" && (
+          <div className="space-y-8">
+            <div>
+              <h3 className="font-extrabold text-base mb-3 flex items-center gap-2">
+                <Users className="w-4 h-4 text-upi-600" /> Daftar Anggota ({members.length})
+              </h3>
+              <div className="space-y-2">
+                {members.map((m) => (
+                  <div
+                    key={m.id}
+                    className="glass-card rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div>
+                      <span className="text-[11px] font-mono font-bold text-upi-600">
+                        Kelas {m.rombel} • {m.status.toUpperCase()}
+                      </span>
+                      <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+                        {m.full_name}
+                      </h4>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={m.ppl_school_id || ""}
+                        onChange={(e) => handleAssignSchool(m.id, e.target.value)}
+                        className="px-2.5 py-1.5 rounded-lg text-xs bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      >
+                        <option value="">PPL: Belum ditetapkan</option>
+                        {schools.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => deleteRow("members", m.id)}
+                        className="p-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h3 className="font-extrabold text-base mb-3 flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-tech-600" /> Daftar Karya ({works.length})
+              </h3>
+              {works.length === 0 ? (
+                <p className="text-sm text-slate-500">Belum ada karya yang masuk.</p>
+              ) : (
+                <div className="space-y-2">
+                  {works.map((w) => (
+                    <div
+                      key={w.id}
+                      className="glass-card rounded-xl p-4 flex items-center justify-between gap-3"
+                    >
+                      <div>
+                        <span className="text-[11px] font-mono font-bold text-tech-600">
+                          {w.category} • {w.status.toUpperCase()}
+                        </span>
+                        <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+                          {w.title}
+                        </h4>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleFeaturedWork(w)}
+                          title="Tandai sebagai Sorotan"
+                          className={`p-2 rounded-lg transition-colors ${
+                            w.is_featured
+                              ? "bg-amber-100 text-amber-600 dark:bg-amber-950/70"
+                              : "text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          }`}
+                        >
+                          <Star className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteRow("works", w.id)}
+                          className="p-2 rounded-lg text-red-500 hover:bg-red-50"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <h3 className="font-extrabold text-base mb-3 flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-emerald-600" /> Kesan &amp; Pesan (
+                {guestbook.length})
+              </h3>
+              <div className="space-y-2">
+                {guestbook.map((g) => (
+                  <div
+                    key={g.id}
+                    className="glass-card rounded-xl p-4 flex items-center justify-between gap-3"
+                  >
+                    <div>
+                      <span className="text-[11px] font-mono font-bold text-emerald-600">
+                        {g.role} • {g.status.toUpperCase()}
+                      </span>
+                      <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+                        {g.sender_name}
+                      </h4>
+                      <p className="text-xs text-slate-500">{g.message}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => deleteRow("guestbook", g.id)}
+                      className="p-2 rounded-lg text-red-500 hover:bg-red-50"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

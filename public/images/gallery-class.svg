@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" fill="none">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1200" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#4f46e5"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#g1)"/>
+  <circle cx="920" cy="220" r="220" fill="#e83e56" fill-opacity="0.22"/>
+  <circle cx="240" cy="620" r="260" fill="#38bdf8" fill-opacity="0.16"/>
+  <rect x="260" y="190" width="680" height="420" rx="28" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+  <text x="600" y="385" text-anchor="middle" fill="#ffffff" font-family="monospace" font-size="38" font-weight="bold">&lt;Perkuliahan Sem. 1 /&gt;</text>
+  <text x="600" y="445" text-anchor="middle" fill="rgba(255,255,255,0.75)" font-family="sans-serif" font-size="22">PPG Prajabatan Informatika • UPI</text>
+</svg>
