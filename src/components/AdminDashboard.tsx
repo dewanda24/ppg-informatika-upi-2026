@@ -157,6 +157,21 @@ export function AdminDashboard({
   const [heroFile, setHeroFile] = useState<File | null>(null);
   const [galleryFile, setGalleryFile] = useState<File | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<{
+    table:
+      | "members"
+      | "works"
+      | "guestbook"
+      | "ppl_schools"
+      | "timeline_events"
+      | "academic_schedules"
+      | "academic_announcements"
+      | "mentors"
+      | "gallery_items";
+    id: string;
+    label: string;
+  } | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -264,7 +279,7 @@ export function AdminDashboard({
     notify(`Status diperbarui menjadi "${status}".`);
   };
 
-  const deleteRow = async (
+  const deleteRow = (
     table:
       | "members"
       | "works"
@@ -277,22 +292,54 @@ export function AdminDashboard({
       | "gallery_items",
     id: string
   ) => {
-    if (!isDemoMode) {
-      const supabase = createClient()!;
-      const { error } = await supabase.from(table).delete().eq("id", id);
-      if (error) return notify(`Error: ${error.message}`);
+    let label = "data ini";
+    if (table === "members")
+      label = members.find((x) => x.id === id)?.full_name || "anggota ini";
+    else if (table === "works")
+      label = works.find((x) => x.id === id)?.title || "karya ini";
+    else if (table === "guestbook")
+      label = `pesan dari ${guestbook.find((x) => x.id === id)?.sender_name || "pengirim"}`;
+    else if (table === "ppl_schools")
+      label = schools.find((x) => x.id === id)?.name || "sekolah PPL ini";
+    else if (table === "timeline_events")
+      label = timeline.find((x) => x.id === id)?.title || "tahapan timeline ini";
+    else if (table === "academic_schedules")
+      label = schedules.find((x) => x.id === id)?.course_name || "jadwal ini";
+    else if (table === "academic_announcements")
+      label = announcements.find((x) => x.id === id)?.title || "pengumuman ini";
+    else if (table === "mentors")
+      label = mentors.find((x) => x.id === id)?.full_name || "pembimbing ini";
+    else if (table === "gallery_items")
+      label = gallery.find((x) => x.id === id)?.title || "foto galeri ini";
+
+    setPendingDelete({ table, id, label });
+  };
+
+  const confirmDeleteRow = async () => {
+    if (!pendingDelete) return;
+    const { table, id } = pendingDelete;
+    setDeleting(true);
+    try {
+      if (!isDemoMode) {
+        const supabase = createClient()!;
+        const { error } = await supabase.from(table).delete().eq("id", id);
+        if (error) return notify(`Error: ${error.message}`);
+      }
+      if (table === "members") setMembers((p) => p.filter((x) => x.id !== id));
+      if (table === "works") setWorks((p) => p.filter((x) => x.id !== id));
+      if (table === "guestbook") setGuestbook((p) => p.filter((x) => x.id !== id));
+      if (table === "ppl_schools") setSchools((p) => p.filter((x) => x.id !== id));
+      if (table === "timeline_events") setTimeline((p) => p.filter((x) => x.id !== id));
+      if (table === "academic_schedules") setSchedules((p) => p.filter((x) => x.id !== id));
+      if (table === "academic_announcements")
+        setAnnouncements((p) => p.filter((x) => x.id !== id));
+      if (table === "mentors") setMentors((p) => p.filter((x) => x.id !== id));
+      if (table === "gallery_items") setGallery((p) => p.filter((x) => x.id !== id));
+      notify("Data berhasil dihapus.");
+    } finally {
+      setDeleting(false);
+      setPendingDelete(null);
     }
-    if (table === "members") setMembers((p) => p.filter((x) => x.id !== id));
-    if (table === "works") setWorks((p) => p.filter((x) => x.id !== id));
-    if (table === "guestbook") setGuestbook((p) => p.filter((x) => x.id !== id));
-    if (table === "ppl_schools") setSchools((p) => p.filter((x) => x.id !== id));
-    if (table === "timeline_events") setTimeline((p) => p.filter((x) => x.id !== id));
-    if (table === "academic_schedules") setSchedules((p) => p.filter((x) => x.id !== id));
-    if (table === "academic_announcements")
-      setAnnouncements((p) => p.filter((x) => x.id !== id));
-    if (table === "mentors") setMentors((p) => p.filter((x) => x.id !== id));
-    if (table === "gallery_items") setGallery((p) => p.filter((x) => x.id !== id));
-    notify("Data berhasil dihapus.");
   };
 
   // ---- Site Settings Save ----
@@ -2176,6 +2223,58 @@ export function AdminDashboard({
           </div>
         )}
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {pendingDelete && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-delete-title"
+          onClick={() => !deleting && setPendingDelete(null)}
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl"
+          >
+            <div className="w-11 h-11 rounded-2xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center mb-4">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <h3
+              id="confirm-delete-title"
+              className="text-lg font-extrabold text-slate-900 dark:text-white"
+            >
+              Konfirmasi Hapus Data
+            </h3>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              Apakah kamu yakin ingin menghapus{" "}
+              <strong className="text-slate-900 dark:text-white">
+                {pendingDelete.label}
+              </strong>
+              ? Tindakan ini bersifat permanen dan tidak dapat dibatalkan.
+            </p>
+            <div className="mt-6 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setPendingDelete(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={confirmDeleteRow}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 inline-flex items-center gap-1.5"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{deleting ? "Menghapus..." : "Ya, Hapus Permanen"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

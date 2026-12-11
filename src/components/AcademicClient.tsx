@@ -227,34 +227,58 @@ export function AcademicClient({
               </h2>
             </div>
 
-            {infoList.map((info) => (
-              <div
-                key={info.id}
-                className="glass-card rounded-2xl p-5 hover:border-upi-300 dark:hover:border-upi-700 transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-upi-50 text-upi-700 dark:bg-upi-950/60 dark:text-upi-300">
-                    <Megaphone className="w-3 h-3" />
-                    {info.is_pinned ? "Penting" : "Pengumuman"}
-                  </span>
-                </div>
-                <h3 className="font-bold text-slate-900 dark:text-white">
-                  {info.title}
-                </h3>
-                <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  {info.content}
-                </p>
-                {info.url && (
-                  <Link
-                    href={info.url}
-                    className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-upi-600 dark:text-upi-400 hover:underline"
-                  >
-                    <span>Selengkapnya</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                )}
+            {infoList.length === 0 ? (
+              <div className="glass-card rounded-2xl p-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                Belum ada pengumuman terbaru saat ini.
               </div>
-            ))}
+            ) : (
+              infoList.map((info) => {
+                const cleanUrl = info.url?.trim() || "";
+                const showLink =
+                  cleanUrl.length > 0 && cleanUrl !== "/academic";
+                const isExternal = /^https?:\/\//i.test(cleanUrl);
+
+                return (
+                  <div
+                    key={info.id}
+                    className="glass-card rounded-2xl p-5 hover:border-upi-300 dark:hover:border-upi-700 transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-upi-50 text-upi-700 dark:bg-upi-950/60 dark:text-upi-300">
+                        <Megaphone className="w-3 h-3" />
+                        {info.is_pinned ? "Penting" : "Pengumuman"}
+                      </span>
+                    </div>
+                    <h3 className="font-bold text-slate-900 dark:text-white">
+                      {info.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {info.content}
+                    </p>
+                    {showLink &&
+                      (isExternal ? (
+                        <a
+                          href={cleanUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-upi-600 dark:text-upi-400 hover:underline"
+                        >
+                          <span>Selengkapnya</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      ) : (
+                        <Link
+                          href={cleanUrl}
+                          className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-upi-600 dark:text-upi-400 hover:underline"
+                        >
+                          <span>Selengkapnya</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                      ))}
+                  </div>
+                );
+              })
+            )}
           </div>
 
           {/* Tautan Penting */}
@@ -269,33 +293,39 @@ export function AcademicClient({
             </div>
 
             <div className="space-y-3">
-              {publicQuickLinks.map((linkItem) => (
-                <div
-                  key={linkItem.id}
-                  className="glass-card rounded-2xl p-4 flex items-start justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                      {linkItem.title}
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                      {linkItem.content}
-                    </p>
-                  </div>
-
-                  {linkItem.url && (
-                    <a
-                      href={linkItem.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-xl bg-tech-50 text-tech-600 hover:bg-tech-100 dark:bg-tech-950/70 dark:text-tech-300 transition-colors"
-                      title="Buka tautan"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                    </a>
-                  )}
+              {publicQuickLinks.length === 0 ? (
+                <div className="glass-card rounded-2xl p-5 text-center text-xs text-slate-500 dark:text-slate-400">
+                  Tautan penting akan segera ditambahkan.
                 </div>
-              ))}
+              ) : (
+                publicQuickLinks.map((linkItem) => (
+                  <div
+                    key={linkItem.id}
+                    className="glass-card rounded-2xl p-4 flex items-start justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                        {linkItem.title}
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                        {linkItem.content}
+                      </p>
+                    </div>
+
+                    {linkItem.url && (
+                      <a
+                        href={linkItem.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-xl bg-tech-50 text-tech-600 hover:bg-tech-100 dark:bg-tech-950/70 dark:text-tech-300 transition-colors"
+                        title="Buka tautan"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                    )}
+                  </div>
+                ))
+              )}
             </div>
 
             {/* Internal Drive Links Section (Terproteksi Server-Side RLS + RPC) */}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { MapPin, School, Users, Compass } from "lucide-react";
 import { FadeIn, PageHeader, UpcomingBanner } from "./MotionPrimitives";
@@ -23,6 +23,15 @@ export function PplMapClient({
   members: Member[];
 }) {
   const [focusedSchoolId, setFocusedSchoolId] = useState<string | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+
+  const handleFocusSchool = (schoolId: string) => {
+    setFocusedSchoolId(schoolId);
+    mapContainerRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  };
 
   return (
     <div>
@@ -44,7 +53,7 @@ export function PplMapClient({
 
         {/* Map Legend + Interactive Map */}
         <FadeIn>
-          <div className="glass-card rounded-3xl p-4 sm:p-5">
+          <div ref={mapContainerRef} className="glass-card rounded-3xl p-4 sm:p-5 scroll-mt-24">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4 px-1">
               <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
                 <Compass className="w-4 h-4 text-upi-600" />
@@ -87,7 +96,7 @@ export function PplMapClient({
                   <button
                     key={school.id}
                     type="button"
-                    onClick={() => setFocusedSchoolId(school.id)}
+                    onClick={() => handleFocusSchool(school.id)}
                     className={`text-left glass-card rounded-2xl p-5 transition-all hover:shadow-md ${
                       isFocused
                         ? "ring-2 ring-upi-500 border-upi-400"

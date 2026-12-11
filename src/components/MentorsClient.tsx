@@ -3,8 +3,19 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { GraduationCap, Building2, HeartHandshake } from "lucide-react";
-import { PageHeader, StaggerContainer, StaggerItem, UpcomingBanner } from "./MotionPrimitives";
+import { PageHeader, StaggerItem, UpcomingBanner } from "./MotionPrimitives";
 import type { Mentor, MentorRole } from "@/types/database";
+
+function getMentorInitials(fullName: string): string {
+  const cleaned = fullName
+    .replace(/\b(Prof|Drs?|Dra|Ir|Hj?)\.\s*/gi, "")
+    .split(",")[0]
+    .trim();
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0]}${words[1][0]}`.toUpperCase();
+}
 
 export function MentorsClient({ mentors }: { mentors: Mentor[] }) {
   const [role, setRole] = useState<MentorRole>("Dosen UPI");
@@ -45,7 +56,7 @@ export function MentorsClient({ mentors }: { mentors: Mentor[] }) {
                 className={`relative px-5 py-2.5 rounded-lg text-sm font-bold transition-colors ${
                   role === tab.id
                     ? "text-white"
-                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                    : "text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
                 {role === tab.id && (
@@ -71,25 +82,33 @@ export function MentorsClient({ mentors }: { mentors: Mentor[] }) {
             title={
               role === "Guru Pamong"
                 ? "Daftar Guru Pamong Akan Hadir Saat PPL Dimulai"
+                : role === "Fasilitator"
+                ? "Daftar Fasilitator Sedang Dilengkapi"
                 : "Daftar Dosen Pengampu Sedang Dilengkapi"
             }
             description={
               role === "Guru Pamong"
                 ? "Saat ini angkatan masih berada di awal Semester 1. Begitu penempatan sekolah mitra PPL diumumkan, halaman ini akan menampilkan apresiasi khusus bagi seluruh Guru Pamong yang membimbing Kelas A & B."
-                : "Admin dapat menambahkan data Dosen UPI melalui panel /admin."
+                : role === "Fasilitator"
+                ? "Data fasilitator pendamping kelas akan segera tampil di halaman ini begitu dilengkapi oleh koordinator angkatan."
+                : "Daftar dosen pengampu mata kuliah Semester 1 sedang dilengkapi oleh koordinator angkatan."
             }
           />
         ) : (
-          <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <motion.div
+            key={role}
+            initial="hidden"
+            animate="visible"
+            variants={{
+              hidden: {},
+              visible: {
+                transition: { staggerChildren: 0.06 },
+              },
+            }}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+          >
             {currentList.map((mentor) => {
-              const initials = mentor.full_name
-                .replace(/Dr\.|Prof\.|H\.|Hj\./g, "")
-                .trim()
-                .split(" ")
-                .slice(0, 2)
-                .map((w) => w[0])
-                .join("")
-                .toUpperCase();
+              const initials = getMentorInitials(mentor.full_name);
 
               return (
                 <StaggerItem key={mentor.id}>
@@ -138,7 +157,7 @@ export function MentorsClient({ mentors }: { mentors: Mentor[] }) {
                 </StaggerItem>
               );
             })}
-          </StaggerContainer>
+          </motion.div>
         )}
       </section>
     </div>

@@ -103,7 +103,7 @@ export function WorksClient({ works }: { works: WorkItem[] }) {
             </div>
 
             <Link
-              href="/submit"
+              href="/submit?tab=work"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-upi-600 hover:bg-upi-700 text-white self-start sm:self-auto transition-colors"
             >
               <Send className="w-3.5 h-3.5" />
@@ -141,7 +141,7 @@ export function WorksClient({ works }: { works: WorkItem[] }) {
               stageLabel="Awal Semester 1 • Siap Diisi"
               title="Belum Ada Karya di Kategori Ini"
               description="Mulai dari tugas perangkat ajar Semester 1, LKPD interaktif, hingga proyek aplikasi edukasi—teman-teman Kelas A & B sudah bisa mengirimkan karya pertamanya kapan saja!"
-              ctaHref="/submit"
+              ctaHref="/submit?tab=work"
               ctaLabel="Kirim Karya Pertamamu"
             />
           ) : (

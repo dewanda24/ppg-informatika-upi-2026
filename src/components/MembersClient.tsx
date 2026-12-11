@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -23,12 +23,36 @@ import type { Member } from "@/types/database";
 
 type RombelFilter = "ALL" | "A" | "B";
 
-export function MembersClient({ members }: { members: Member[] }) {
+export function MembersClient({
+  members,
+  initialQuery = "",
+}: {
+  members: Member[];
+  initialQuery?: string;
+}) {
   const [rombel, setRombel] = useState<RombelFilter>("ALL");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialQuery);
   const [specialty, setSpecialty] = useState<string>("Semua");
-  const [selected, setSelected] = useState<Member | null>(null);
+  const [selected, setSelected] = useState<Member | null>(() => {
+    const q = initialQuery.trim().toLowerCase();
+    if (!q) return null;
+    return members.find((m) => m.full_name.toLowerCase() === q) || null;
+  });
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selected) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelected(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [selected]);
 
   const allSpecialties = useMemo(() => {
     const set = new Set<string>();
@@ -197,8 +221,16 @@ export function MembersClient({ members }: { members: Member[] }) {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.35 }}
                   whileHover={{ y: -4 }}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => setSelected(member)}
-                  className="cursor-pointer glass-card rounded-2xl p-5 flex flex-col justify-between hover:border-upi-300 dark:hover:border-upi-700 hover:shadow-lg transition-all group"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelected(member);
+                    }
+                  }}
+                  className="cursor-pointer glass-card rounded-2xl p-5 flex flex-col justify-between hover:border-upi-300 dark:hover:border-upi-700 hover:shadow-lg transition-all group focus:outline-none focus:ring-2 focus:ring-upi-500"
                 >
                   <div>
                     <div className="flex items-start gap-4">
@@ -307,6 +339,9 @@ export function MembersClient({ members }: { members: Member[] }) {
             className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="member-modal-title"
               initial={{ opacity: 0, scale: 0.92, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.92, y: 20 }}
@@ -374,7 +409,10 @@ export function MembersClient({ members }: { members: Member[] }) {
                       </span>
                     )}
                   </div>
-                  <h3 className="mt-2 text-xl font-extrabold text-slate-900 dark:text-white">
+                  <h3
+                    id="member-modal-title"
+                    className="mt-2 text-xl font-extrabold text-slate-900 dark:text-white"
+                  >
                     {selected.full_name}
                   </h3>
                   <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
@@ -414,64 +452,70 @@ export function MembersClient({ members }: { members: Member[] }) {
                   </div>
                 )}
 
-                {/* Links */}
-                <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
-                  {selected.cv_url && (
-                    <a
-                      href={selected.cv_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-upi-600 text-white hover:bg-upi-700"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>Lihat CV</span>
-                    </a>
-                  )}
-                  {selected.portfolio_url && (
-                    <a
-                      href={selected.portfolio_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-tech-600 text-white hover:bg-tech-700"
-                    >
-                      <Globe className="w-3.5 h-3.5" />
-                      <span>Portofolio</span>
-                    </a>
-                  )}
-                  {selected.linkedin_url && (
-                    <a
-                      href={selected.linkedin_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-                    >
-                      <Linkedin className="w-3.5 h-3.5" />
-                      <span>LinkedIn</span>
-                    </a>
-                  )}
-                  {selected.github_url && (
-                    <a
-                      href={selected.github_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-                    >
-                      <Github className="w-3.5 h-3.5" />
-                      <span>GitHub</span>
-                    </a>
-                  )}
-                  {selected.instagram_url && (
-                    <a
-                      href={selected.instagram_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-                    >
-                      <Instagram className="w-3.5 h-3.5" />
-                      <span>Instagram</span>
-                    </a>
-                  )}
-                </div>
+                {/* Links (hanya tampil jika minimal 1 tautan tersedia) */}
+                {(selected.cv_url ||
+                  selected.portfolio_url ||
+                  selected.linkedin_url ||
+                  selected.github_url ||
+                  selected.instagram_url) && (
+                  <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
+                    {selected.cv_url && (
+                      <a
+                        href={selected.cv_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-upi-600 text-white hover:bg-upi-700"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>Lihat CV</span>
+                      </a>
+                    )}
+                    {selected.portfolio_url && (
+                      <a
+                        href={selected.portfolio_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-tech-600 text-white hover:bg-tech-700"
+                      >
+                        <Globe className="w-3.5 h-3.5" />
+                        <span>Portofolio</span>
+                      </a>
+                    )}
+                    {selected.linkedin_url && (
+                      <a
+                        href={selected.linkedin_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      >
+                        <Linkedin className="w-3.5 h-3.5" />
+                        <span>LinkedIn</span>
+                      </a>
+                    )}
+                    {selected.github_url && (
+                      <a
+                        href={selected.github_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      >
+                        <Github className="w-3.5 h-3.5" />
+                        <span>GitHub</span>
+                      </a>
+                    )}
+                    {selected.instagram_url && (
+                      <a
+                        href={selected.instagram_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      >
+                        <Instagram className="w-3.5 h-3.5" />
+                        <span>Instagram</span>
+                      </a>
+                    )}
+                  </div>
+                )}
               </div>
             </motion.div>
           </motion.div>

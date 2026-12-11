@@ -96,8 +96,18 @@ export function Navbar({ siteName = "SYNTAX '26" }: { siteName?: string }) {
         setOpenDropdown(null);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpenDropdown(null);
+        setMobileOpen(false);
+      }
+    };
     document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   useEffect(() => {
@@ -170,6 +180,8 @@ export function Navbar({ siteName = "SYNTAX '26" }: { siteName?: string }) {
               >
                 <button
                   type="button"
+                  aria-expanded={openDropdown === "angkatan"}
+                  aria-haspopup="menu"
                   onClick={() =>
                     setOpenDropdown((v) => (v === "angkatan" ? null : "angkatan"))
                   }
@@ -238,6 +250,8 @@ export function Navbar({ siteName = "SYNTAX '26" }: { siteName?: string }) {
               >
                 <button
                   type="button"
+                  aria-expanded={openDropdown === "perjalanan"}
+                  aria-haspopup="menu"
                   onClick={() =>
                     setOpenDropdown((v) => (v === "perjalanan" ? null : "perjalanan"))
                   }
@@ -388,22 +402,21 @@ export function Navbar({ siteName = "SYNTAX '26" }: { siteName?: string }) {
 
               <div className="space-y-4">
                 <div>
-                  <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-2">
+                  <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                     Utama
                   </p>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-3 gap-2">
                     {[
                       { href: "/", label: "Beranda", icon: Home },
-                      { href: "/academic", label: "Info Akademik", icon: Calendar },
-                      { href: "/works", label: "Etalase Karya", icon: Layers },
-                      { href: "/submit", label: "Kirim Data", icon: Send },
+                      { href: "/academic", label: "Akademik", icon: Calendar },
+                      { href: "/works", label: "Karya", icon: Layers },
                     ].map((item) => {
                       const Icon = item.icon;
                       return (
                         <Link
                           key={item.href}
                           href={item.href}
-                          className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-upi-50 dark:hover:bg-upi-950/50"
+                          className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-xs font-bold text-slate-800 dark:text-slate-100 hover:bg-upi-50 dark:hover:bg-upi-950/50 text-center"
                         >
                           <Icon className="w-4 h-4 text-upi-600" />
                           <span>{item.label}</span>
@@ -414,7 +427,7 @@ export function Navbar({ siteName = "SYNTAX '26" }: { siteName?: string }) {
                 </div>
 
                 <div>
-                  <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-2">
+                  <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                     Angkatan
                   </p>
                   <div className="space-y-1.5">
@@ -440,7 +453,7 @@ export function Navbar({ siteName = "SYNTAX '26" }: { siteName?: string }) {
                 </div>
 
                 <div>
-                  <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-2">
+                  <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                     Perjalanan &amp; Dokumentasi
                   </p>
                   <div className="space-y-1.5">

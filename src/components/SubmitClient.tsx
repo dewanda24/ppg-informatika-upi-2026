@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   KeyRound,
@@ -12,6 +12,7 @@ import {
   AlertCircle,
   Loader2,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import { PageHeader } from "./MotionPrimitives";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -79,6 +80,8 @@ export function SubmitClient({
   const [githubUrl, setGithubUrl] = useState("");
   const [instagramUrl, setInstagramUrl] = useState("");
   const [memberPhoto, setMemberPhoto] = useState<File | null>(null);
+  const [memberPhotoPreview, setMemberPhotoPreview] = useState<string | null>(null);
+  const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(null);
 
   const membersInSelectedClass = existingMembers.filter(
     (m) => m.rombel === rombel
@@ -100,6 +103,7 @@ export function SubmitClient({
     setLinkedinUrl(found.linkedin_url || "");
     setGithubUrl(found.github_url || "");
     setInstagramUrl(found.instagram_url || "");
+    setExistingPhotoUrl(found.photo_url || null);
   };
 
   // Work form state
@@ -111,6 +115,27 @@ export function SubmitClient({
   const [workUrl, setWorkUrl] = useState("");
   const [workTags, setWorkTags] = useState("");
   const [workThumb, setWorkThumb] = useState<File | null>(null);
+  const [workThumbPreview, setWorkThumbPreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!memberPhoto) {
+      setMemberPhotoPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(memberPhoto);
+    setMemberPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [memberPhoto]);
+
+  useEffect(() => {
+    if (!workThumb) {
+      setWorkThumbPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(workThumb);
+    setWorkThumbPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [workThumb]);
 
   // Guestbook form state
   const [gbName, setGbName] = useState("");
@@ -384,7 +409,7 @@ export function SubmitClient({
                 required
                 value={codeInput}
                 onChange={(e) => setCodeInput(e.target.value)}
-                placeholder="Contoh: PPG-UPI-G2"
+                placeholder="Masukkan kode akses dari grup kelas..."
                 className={`${inputCls} text-center font-mono tracking-wider`}
               />
             </div>
@@ -609,18 +634,43 @@ export function SubmitClient({
                   <label className={labelCls}>
                     Foto Profil (Opsional • Otomatis dikompres agar upload cepat)
                   </label>
-                  <label className="flex items-center gap-3 px-4 py-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900/70 transition-colors">
-                    <Upload className="w-4 h-4 text-upi-500" />
-                    <span className="text-xs text-slate-600 dark:text-slate-400">
-                      {memberPhoto ? memberPhoto.name : "Pilih file foto (.jpg / .png / .webp)"}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*,.heic,.heif"
-                      onChange={(e) => setMemberPhoto(e.target.files?.[0] || null)}
-                      className="hidden"
-                    />
-                  </label>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                    {(memberPhotoPreview || (memberMode === "update" && existingPhotoUrl)) && (
+                      <div className="relative w-16 h-16 shrink-0">
+                        <img
+                          src={memberPhotoPreview || existingPhotoUrl || ""}
+                          alt="Preview foto profil"
+                          className="w-16 h-16 rounded-2xl object-cover border border-slate-200 dark:border-slate-700"
+                        />
+                        {memberPhoto && (
+                          <button
+                            type="button"
+                            onClick={() => setMemberPhoto(null)}
+                            aria-label="Hapus foto terpilih"
+                            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center shadow"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    <label className="flex-1 flex items-center gap-3 px-4 py-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900/70 transition-colors">
+                      <Upload className="w-4 h-4 text-upi-500 shrink-0" />
+                      <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
+                        {memberPhoto
+                          ? memberPhoto.name
+                          : memberMode === "update" && existingPhotoUrl
+                          ? "Ganti foto profil (.jpg / .png / .webp / .heic)"
+                          : "Pilih file foto (.jpg / .png / .webp / .heic)"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*,.heic,.heif"
+                        onChange={(e) => setMemberPhoto(e.target.files?.[0] || null)}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
                 </div>
 
                 <div>
@@ -737,7 +787,13 @@ export function SubmitClient({
                   className="w-full py-3 rounded-xl text-sm font-bold bg-upi-600 hover:bg-upi-700 disabled:opacity-60 text-white transition-colors inline-flex items-center justify-center gap-2"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>Kirim Profil untuk Moderasi</span>
+                  <span>
+                    {submitting && memberPhoto
+                      ? "Mengompresi foto & mengirim..."
+                      : submitting
+                      ? "Mengirim profil..."
+                      : "Kirim Profil untuk Moderasi"}
+                  </span>
                 </button>
               </form>
             )}
@@ -841,18 +897,37 @@ export function SubmitClient({
                   </div>
                   <div>
                     <label className={labelCls}>Thumbnail (Opsional • Auto-kompres)</label>
-                    <label className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 cursor-pointer text-xs text-slate-600 dark:text-slate-400">
-                      <Upload className="w-4 h-4 text-tech-500 shrink-0" />
-                      <span className="truncate">
-                        {workThumb ? workThumb.name : "Pilih gambar..."}
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/*,.heic,.heif"
-                        onChange={(e) => setWorkThumb(e.target.files?.[0] || null)}
-                        className="hidden"
-                      />
-                    </label>
+                    <div className="flex items-center gap-2.5">
+                      {workThumbPreview && (
+                        <div className="relative w-11 h-11 shrink-0">
+                          <img
+                            src={workThumbPreview}
+                            alt="Preview thumbnail"
+                            className="w-11 h-11 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setWorkThumb(null)}
+                            aria-label="Hapus thumbnail"
+                            className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center shadow"
+                          >
+                            <X className="w-2.5 h-2.5" />
+                          </button>
+                        </div>
+                      )}
+                      <label className="flex-1 min-w-0 flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 cursor-pointer text-xs text-slate-600 dark:text-slate-400">
+                        <Upload className="w-4 h-4 text-tech-500 shrink-0" />
+                        <span className="truncate">
+                          {workThumb ? workThumb.name : "Pilih gambar..."}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*,.heic,.heif"
+                          onChange={(e) => setWorkThumb(e.target.files?.[0] || null)}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
                   </div>
                 </div>
 
@@ -862,7 +937,13 @@ export function SubmitClient({
                   className="w-full py-3 rounded-xl text-sm font-bold bg-upi-600 hover:bg-upi-700 disabled:opacity-60 text-white transition-colors inline-flex items-center justify-center gap-2"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>Kirim Karya untuk Moderasi</span>
+                  <span>
+                    {submitting && workThumb
+                      ? "Mengompresi gambar & mengirim..."
+                      : submitting
+                      ? "Mengirim karya..."
+                      : "Kirim Karya untuk Moderasi"}
+                  </span>
                 </button>
               </form>
             )}

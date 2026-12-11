@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Calendar, X, ZoomIn } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { PageHeader, UpcomingBanner } from "./MotionPrimitives";
 import type { GalleryCategory, GalleryItem } from "@/types/database";
 
@@ -23,6 +23,52 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
     if (category === "Semua") return items;
     return items.filter((item) => item.category === category);
   }, [items, category]);
+
+  const lightboxIndex = lightbox
+    ? filtered.findIndex((i) => i.id === lightbox.id)
+    : -1;
+
+  const showPrev = () => {
+    if (filtered.length <= 1 || lightboxIndex === -1) return;
+    const prevIdx = (lightboxIndex - 1 + filtered.length) % filtered.length;
+    setLightbox(filtered[prevIdx]);
+  };
+
+  const showNext = () => {
+    if (filtered.length <= 1 || lightboxIndex === -1) return;
+    const nextIdx = (lightboxIndex + 1) % filtered.length;
+    setLightbox(filtered[nextIdx]);
+  };
+
+  useEffect(() => {
+    if (!lightbox) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightbox(null);
+      if (e.key === "ArrowLeft") {
+        setLightbox((curr) => {
+          if (!curr || filtered.length <= 1) return curr;
+          const idx = filtered.findIndex((i) => i.id === curr.id);
+          if (idx === -1) return curr;
+          return filtered[(idx - 1 + filtered.length) % filtered.length];
+        });
+      }
+      if (e.key === "ArrowRight") {
+        setLightbox((curr) => {
+          if (!curr || filtered.length <= 1) return curr;
+          const idx = filtered.findIndex((i) => i.id === curr.id);
+          if (idx === -1) return curr;
+          return filtered[(idx + 1) % filtered.length];
+        });
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [lightbox, filtered]);
 
   return (
     <div>
@@ -80,8 +126,16 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                 initial={{ opacity: 0, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1 }}
                 whileHover={{ y: -4 }}
+                role="button"
+                tabIndex={0}
                 onClick={() => setLightbox(item)}
-                className="cursor-pointer glass-card rounded-2xl overflow-hidden group"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setLightbox(item);
+                  }
+                }}
+                className="cursor-pointer glass-card rounded-2xl overflow-hidden group focus:outline-none focus:ring-2 focus:ring-upi-500"
               >
                 <div className="relative aspect-[16/10] overflow-hidden bg-slate-900">
                   <img
@@ -136,6 +190,9 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
             className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4"
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={lightbox.title}
               initial={{ opacity: 0, scale: 0.92 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.92 }}
@@ -149,6 +206,26 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                   alt={lightbox.title}
                   className="w-full max-h-[70vh] object-contain mx-auto"
                 />
+                {filtered.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={showPrev}
+                      aria-label="Foto sebelumnya"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/55 text-white hover:bg-black/80 flex items-center justify-center transition-colors"
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={showNext}
+                      aria-label="Foto berikutnya"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/55 text-white hover:bg-black/80 flex items-center justify-center transition-colors"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() => setLightbox(null)}

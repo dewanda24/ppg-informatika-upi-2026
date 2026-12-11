@@ -15,7 +15,6 @@ import {
   CheckCircle2,
   Clock,
   CircleDashed,
-  Send,
   GraduationCap,
   User,
 } from "lucide-react";
@@ -76,6 +75,17 @@ const JS_DAY_TO_INDO: Record<number, DayOfWeek | "Minggu"> = {
   6: "Sabtu",
 };
 
+function getMentorInitials(fullName: string): string {
+  const cleaned = fullName
+    .replace(/\b(Prof|Drs?|Dra|Ir|Hj?)\.\s*/gi, "")
+    .split(",")[0]
+    .trim();
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0]}${words[1][0]}`.toUpperCase();
+}
+
 function HeroCountdownWidget({
   label,
   targetDate,
@@ -127,14 +137,14 @@ function HeroCountdownWidget({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, delay: 0.35 }}
-      className="mt-8 inline-flex flex-col sm:flex-row items-center gap-4 px-5 py-4 rounded-2xl bg-slate-950/60 backdrop-blur-xl border border-white/15 shadow-2xl"
+      className="mt-8 inline-flex flex-col sm:flex-row items-center gap-4 px-5 py-4 rounded-2xl bg-slate-950/80 backdrop-blur-xl border border-white/20 shadow-2xl"
     >
       <div className="flex items-center gap-2.5 text-left">
-        <div className="w-9 h-9 rounded-xl bg-upi-500/20 border border-upi-400/30 flex items-center justify-center text-upi-300 shrink-0">
+        <div className="w-9 h-9 rounded-xl bg-upi-500/25 border border-upi-400/40 flex items-center justify-center text-upi-200 shrink-0">
           <Clock className="w-4 h-4" />
         </div>
         <div>
-          <p className="text-[11px] font-mono uppercase tracking-wider text-slate-300">
+          <p className="text-[11px] font-mono uppercase tracking-wider text-slate-200">
             Agenda Berikutnya
           </p>
           <p className="text-sm font-bold text-white">{label}</p>
@@ -145,12 +155,12 @@ function HeroCountdownWidget({
         {boxes.map((b) => (
           <div
             key={b.unit}
-            className="min-w-[54px] px-2.5 py-1.5 rounded-xl bg-white/10 border border-white/10 text-center"
+            className="min-w-[54px] px-2.5 py-1.5 rounded-xl bg-white/15 border border-white/15 text-center"
           >
             <span className="block font-mono text-base sm:text-lg font-extrabold text-white tabular-nums">
               {String(b.val).padStart(2, "0")}
             </span>
-            <span className="block text-[10px] text-slate-300">{b.unit}</span>
+            <span className="block text-[10px] text-slate-200">{b.unit}</span>
           </div>
         ))}
       </div>
@@ -345,10 +355,13 @@ export function HomeClient({
           <img
             src={settings.hero_image_url || "/images/hero-class.svg"}
             alt={`Foto Kelas ${settings.site_name}`}
-            className="w-full h-full object-cover object-center"
+            className="w-full h-full object-cover object-center brightness-[0.86] saturate-[0.82] contrast-[1.04]"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-950/60 to-slate-950/90" />
-          <div className="absolute inset-0 bg-gradient-to-tr from-upi-950/55 via-transparent to-tech-950/50" />
+          {/* Top-to-bottom fade agar spanduk atas & tepi bawah meredup halus */}
+          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-950/45 to-slate-950/92" />
+          {/* Soft radial vignette di tengah agar mata langsung fokus ke teks Hero */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_52%_at_50%_45%,rgba(2,6,23,0.78)_0%,rgba(2,6,23,0.28)_62%,rgba(2,6,23,0.72)_100%)]" />
+          <div className="absolute inset-0 bg-gradient-to-tr from-upi-950/45 via-transparent to-tech-950/40" />
         </motion.div>
 
         {/* Subtle Animated Ambient Orbs */}
@@ -373,7 +386,7 @@ export function HomeClient({
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs sm:text-sm font-medium text-white mb-6"
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-950/75 backdrop-blur-md border border-white/25 text-xs sm:text-sm font-medium text-white shadow-lg mb-6"
           >
             <span className="relative flex h-2.5 w-2.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-upi-400 opacity-75" />
@@ -387,9 +400,9 @@ export function HomeClient({
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.08 }}
-            className="text-xs sm:text-sm font-mono uppercase tracking-[0.2em] text-upi-300 font-semibold"
+            className="text-xs sm:text-sm font-mono uppercase tracking-[0.2em] text-upi-200 font-bold drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
           >
-            {settings.cohort_label} • Kelas A &amp; B
+            {settings.cohort_label} • Kelas&nbsp;A&nbsp;&amp;&nbsp;B
           </motion.p>
 
           {/* Main Title */}
@@ -397,10 +410,10 @@ export function HomeClient({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.14 }}
-            className="mt-3 text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-[1.08]"
+            className="mt-3 text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-[1.08] drop-shadow-[0_4px_16px_rgba(0,0,0,0.65)]"
           >
             {settings.site_name}
-            <span className="block mt-2 text-xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-upi-300 via-white to-tech-300 bg-clip-text text-transparent">
+            <span className="block mt-2 text-xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-upi-200 via-white to-tech-200 bg-clip-text text-transparent">
               {settings.university}
             </span>
           </motion.h1>
@@ -410,12 +423,12 @@ export function HomeClient({
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.22 }}
-            className="mt-5 text-base sm:text-lg text-slate-200 max-w-2xl mx-auto leading-relaxed"
+            className="mt-5 text-base sm:text-lg text-slate-100 max-w-2xl mx-auto leading-relaxed drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]"
           >
             {settings.tagline}
           </motion.p>
 
-          {/* CTA Buttons */}
+          {/* CTA Buttons (Focused 2 Primary + Secondary CTAs) */}
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -424,7 +437,7 @@ export function HomeClient({
           >
             <Link
               href="/members"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold bg-upi-600 hover:bg-upi-500 text-white shadow-lg shadow-upi-900/30 transition-all hover:-translate-y-0.5"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold bg-upi-600 hover:bg-upi-500 text-white shadow-lg shadow-upi-950/50 transition-all hover:-translate-y-0.5"
             >
               <Users className="w-4 h-4" />
               <span>Kenali Kelas A &amp; B</span>
@@ -432,17 +445,10 @@ export function HomeClient({
             </Link>
             <Link
               href="/academic"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold bg-white/10 hover:bg-white/20 text-white backdrop-blur-md border border-white/20 transition-all hover:-translate-y-0.5"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold bg-slate-950/65 hover:bg-slate-950/85 text-white backdrop-blur-md border border-white/30 shadow-lg transition-all hover:-translate-y-0.5"
             >
               <Calendar className="w-4 h-4" />
               <span>Jadwal &amp; Info Akademik</span>
-            </Link>
-            <Link
-              href="/submit"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-upi-200 hover:text-white border border-upi-400/30 hover:bg-upi-500/20 backdrop-blur-md transition-all"
-            >
-              <Send className="w-4 h-4" />
-              <span>Kirim Profil / Karya</span>
             </Link>
           </motion.div>
 
@@ -804,13 +810,17 @@ export function HomeClient({
                       key={d.id}
                       className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10"
                     >
-                      <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-upi-500 to-amber-500 flex items-center justify-center font-bold text-sm text-white shrink-0">
-                        {d.full_name
-                          .split(" ")
-                          .slice(0, 2)
-                          .map((w) => w[0])
-                          .join("")}
-                      </div>
+                      {d.photo_url ? (
+                        <img
+                          src={d.photo_url}
+                          alt={d.full_name}
+                          className="w-11 h-11 rounded-xl object-cover shrink-0 border border-white/20"
+                        />
+                      ) : (
+                        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-upi-500 to-amber-500 flex items-center justify-center font-bold text-sm text-white shrink-0">
+                          {getMentorInitials(d.full_name)}
+                        </div>
+                      )}
                       <div className="min-w-0">
                         <p className="font-bold text-sm text-white truncate">
                           {d.full_name}

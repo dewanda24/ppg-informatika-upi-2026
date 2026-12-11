@@ -47,14 +47,14 @@ export function InstitutionalLogos({
   if (variant === "footer") {
     return (
       <div className="mb-8 pb-8 border-b border-slate-200/80 dark:border-slate-800/80">
-        <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-4 text-center sm:text-left">
+        <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4 text-center sm:text-left">
           Afiliasi &amp; Penyelenggara Program
         </p>
         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 sm:gap-4">
           {LOGOS.map((logo) => (
             <div
               key={logo.src}
-              className="px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center"
+              className="px-3.5 py-2 rounded-xl bg-white dark:bg-white/95 border border-slate-200/80 dark:border-slate-700/60 shadow-xs flex items-center justify-center"
             >
               <img
                 src={logo.src}
@@ -74,19 +74,16 @@ export function InstitutionalLogos({
   return (
     <section className="bg-white dark:bg-slate-900/60 border-b border-slate-200/80 dark:border-slate-800/80 py-7 sm:py-9">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <p className="text-center text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400 mb-5">
+        <p className="text-center text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-slate-600 dark:text-slate-400 mb-5">
           Bagian Dari Ekosistem Pendidikan Profesi Guru • Sekolah Pascasarjana UPI
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-5">
-          {LOGOS.map((logo, idx) => (
+          {LOGOS.map((logo) => (
             <motion.div
               key={logo.src}
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: idx * 0.06 }}
               whileHover={{ y: -2 }}
-              className="px-4 py-2.5 rounded-2xl bg-white border border-slate-200/90 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)] flex items-center justify-center"
+              transition={{ duration: 0.2 }}
+              className="px-4 py-2.5 rounded-2xl bg-white dark:bg-white/95 border border-slate-200/90 dark:border-slate-700/60 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)] flex items-center justify-center"
             >
               <img
                 src={logo.src}

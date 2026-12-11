@@ -11,7 +11,14 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function MembersPage() {
-  const members = await getApprovedMembers();
-  return <MembersClient members={members} />;
+export default async function MembersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const [members, params] = await Promise.all([
+    getApprovedMembers(),
+    searchParams,
+  ]);
+  return <MembersClient members={members} initialQuery={params.q || ""} />;
 }
