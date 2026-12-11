@@ -5,7 +5,7 @@ import { getMentors } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Dosen & Guru Pamong",
-  description: "Apresiasi untuk Dosen UPI dan Guru Pamong PPG Prajabatan Informatika Gel. 2.",
+  description: "Apresiasi untuk Dosen UPI dan Guru Pamong PPG Calon Guru Informatika dan PPLG Gel. 2.",
 };
 
 export const dynamic = "force-dynamic";

@@ -138,12 +138,12 @@ export function Navbar({ siteName = "SYNTAX '26" }: { siteName?: string }) {
               <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-upi-600 to-upi-800 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
                 <Terminal className="w-4 h-4" />
               </div>
-              <div className="leading-tight">
+              <div className="leading-tight min-w-0">
                 <span className="block font-extrabold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white">
                   {siteName}
                 </span>
-                <span className="block text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                  PPG Informatika UPI
+                <span className="block text-[9.5px] sm:text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate max-w-[195px] sm:max-w-none">
+                  PPG Calon Guru Informatika dan PPLG UPI
                 </span>
               </div>
             </Link>

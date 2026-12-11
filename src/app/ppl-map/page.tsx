@@ -6,7 +6,7 @@ import { getApprovedMembers, getPplSchools } from "@/lib/data";
 export const metadata: Metadata = {
   title: "Peta Sebaran PPL",
   description:
-    "Peta interaktif persebaran sekolah mitra PPL mahasiswa PPG Prajabatan Informatika UPI Gel. 2.",
+    "Peta interaktif persebaran sekolah mitra PPL mahasiswa PPG Calon Guru Informatika dan PPLG UPI Gel. 2.",
 };
 
 export const dynamic = "force-dynamic";

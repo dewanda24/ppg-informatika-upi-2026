@@ -6,7 +6,7 @@ import { getApprovedWorks } from "@/lib/data";
 export const metadata: Metadata = {
   title: "Etalase Karya & Proyek Kepemimpinan",
   description:
-    "Kumpulan Modul Ajar, Media Pembelajaran, Proyek Kepemimpinan, dan Aplikasi karya mahasiswa PPG Informatika UPI.",
+    "Kumpulan Modul Ajar, Media Pembelajaran, Proyek Kepemimpinan, dan Aplikasi karya mahasiswa PPG Calon Guru Informatika dan PPLG UPI.",
 };
 
 export const dynamic = "force-dynamic";

@@ -24,6 +24,12 @@ import type {
   WorkItem,
 } from "@/types/database";
 
+function normalizeCohortLabel(label: string): string {
+  return label
+    .replace(/PPG\s+Prajabatan\s+Informatika(?!\s+dan\s+PPLG)/gi, "PPG Calon Guru Informatika dan PPLG")
+    .replace(/PPG\s+Prajabatan/gi, "PPG Calon Guru");
+}
+
 export async function getSiteSettings(): Promise<SiteSettings> {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return MOCK_SITE_SETTINGS;
@@ -35,7 +41,13 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     .single();
 
   if (error || !data) return MOCK_SITE_SETTINGS;
-  return data as SiteSettings;
+  const settings = data as SiteSettings;
+  return {
+    ...settings,
+    cohort_label: normalizeCohortLabel(
+      settings.cohort_label || MOCK_SITE_SETTINGS.cohort_label
+    ),
+  };
 }
 
 export async function getPplSchools(): Promise<PplSchool[]> {

@@ -14,7 +14,7 @@ import type {
 export const MOCK_SITE_SETTINGS: SiteSettings = {
   id: 1,
   site_name: "SYNTAX '26",
-  cohort_label: "PPG Prajabatan Informatika • Gel. 2 (2026/2027)",
+  cohort_label: "PPG Calon Guru Informatika dan PPLG • Gel. 2 (2026/2027)",
   university: "Universitas Pendidikan Indonesia",
   tagline: "Coding the Future, Educating with Heart — dari Bumi Siliwangi.",
   hero_image_url: "/images/hero-class.svg",

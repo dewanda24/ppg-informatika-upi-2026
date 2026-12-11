@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Terminal, Instagram, Mail, ShieldCheck, Heart } from "lucide-react";
+import { Terminal, Instagram, Mail, ShieldCheck, MapPin } from "lucide-react";
 import type { SiteSettings } from "@/types/database";
 import { InstitutionalLogos } from "./InstitutionalLogos";
 
@@ -20,15 +20,15 @@ export function Footer({ settings }: { settings: SiteSettings }) {
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="md:col-span-2">
-            <div className="flex items-center gap-2.5 mb-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-upi-600 to-upi-800 flex items-center justify-center text-white">
+            <div className="flex items-center gap-2.5 mb-3.5">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-upi-600 to-upi-800 flex items-center justify-center text-white shrink-0">
                 <Terminal className="w-4 h-4" />
               </div>
-              <div>
+              <div className="leading-tight">
                 <p className="font-extrabold text-base text-slate-900 dark:text-white">
                   {settings.site_name}
                 </p>
-                <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                <p className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">
                   {settings.cohort_label}
                 </p>
               </div>
@@ -36,8 +36,12 @@ export function Footer({ settings }: { settings: SiteSettings }) {
             <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md leading-relaxed">
               {settings.tagline}
             </p>
-            <p className="mt-2 text-xs font-semibold text-upi-600 dark:text-upi-400">
-              {settings.university} • Kelas A &amp; Kelas B
+            <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-upi-600 dark:text-upi-400">
+              <MapPin className="w-3.5 h-3.5 shrink-0" />
+              <span>{settings.university} • Kelas A &amp; Kelas B</span>
+            </p>
+            <p className="mt-3 text-[11px] text-slate-500 dark:text-slate-400 max-w-md leading-relaxed border-l-2 border-slate-200 dark:border-slate-700 pl-2.5">
+              Portal Angkatan Mahasiswa — Inisiatif Mahasiswa PPG Calon Guru Informatika dan PPLG UPI
             </p>
           </div>
 
@@ -125,9 +129,18 @@ export function Footer({ settings }: { settings: SiteSettings }) {
           <p>
             &copy; 2026–2027 {settings.site_name} • {settings.university}
           </p>
-          <p className="inline-flex items-center gap-1">
-            Dibangun dengan <Heart className="w-3.5 h-3.5 text-upi-500 fill-upi-500" /> oleh
-            Calon Guru Informatika Bumi Siliwangi
+          <p className="inline-flex items-center gap-1.5 flex-wrap justify-center sm:justify-end">
+            <span>Dibangun dengan</span>
+            <svg
+              viewBox="0 0 24 24"
+              fill="#B91C1C"
+              aria-label="hati"
+              role="img"
+              className="w-3.5 h-3.5 shrink-0"
+            >
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            </svg>
+            <span>oleh Calon Guru Informatika dan PPLG Bumi Siliwangi</span>
           </p>
         </div>
       </div>

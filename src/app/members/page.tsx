@@ -6,7 +6,7 @@ import { getApprovedMembers } from "@/lib/data";
 export const metadata: Metadata = {
   title: "Direktori Anggota",
   description:
-    "Profil lengkap mahasiswa PPG Prajabatan Informatika UPI Gel. 2 (2026/2027) Kelas A & Kelas B.",
+    "Profil lengkap mahasiswa PPG Calon Guru Informatika dan PPLG UPI Gel. 2 (2026/2027) Kelas A & Kelas B.",
 };
 
 export const dynamic = "force-dynamic";

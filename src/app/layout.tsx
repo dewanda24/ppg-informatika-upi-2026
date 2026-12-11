@@ -22,16 +22,17 @@ export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   const ogImage = settings.hero_image_url || "/images/hero-class.svg";
+  const siteTitle = `${settings.site_name} — PPG Calon Guru Informatika dan PPLG UPI`;
 
   return {
     metadataBase: new URL(baseUrl),
     title: {
-      default: `${settings.site_name} — ${settings.cohort_label}`,
+      default: siteTitle,
       template: `%s | ${settings.site_name}`,
     },
-    description: `${settings.tagline} Website resmi angkatan ${settings.cohort_label} ${settings.university} (Kelas A & Kelas B).`,
+    description: `${settings.tagline} Portal angkatan mahasiswa ${settings.cohort_label} ${settings.university} (Kelas A & Kelas B).`,
     openGraph: {
-      title: `${settings.site_name} — ${settings.cohort_label}`,
+      title: siteTitle,
       description: settings.tagline,
       type: "website",
       locale: "id_ID",
@@ -46,7 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     twitter: {
       card: "summary_large_image",
-      title: `${settings.site_name} — ${settings.cohort_label}`,
+      title: siteTitle,
       description: settings.tagline,
       images: [ogImage],
     },

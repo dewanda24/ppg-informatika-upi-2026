@@ -5,7 +5,7 @@ import { getGalleryItems } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Galeri Momen",
-  description: "Album foto kegiatan PPG Prajabatan Informatika Gel. 2 (2026/2027) UPI.",
+  description: "Album foto kegiatan PPG Calon Guru Informatika dan PPLG Gel. 2 (2026/2027) UPI.",
 };
 
 export const dynamic = "force-dynamic";

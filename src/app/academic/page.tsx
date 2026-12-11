@@ -10,7 +10,7 @@ import {
 export const metadata: Metadata = {
   title: "Info Akademik",
   description:
-    "Jadwal kuliah Kelas A & B, tahapan akademik, pengumuman, dan tautan penting PPG Informatika UPI.",
+    "Jadwal kuliah Kelas A & B, tahapan akademik, pengumuman, dan tautan penting PPG Calon Guru Informatika dan PPLG UPI.",
 };
 
 export const dynamic = "force-dynamic";

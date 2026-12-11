@@ -401,7 +401,7 @@ export function SubmitClient({
             </h2>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
               Untuk menjaga keamanan data dari spam publik, masukkan kode rahasia
-              angkatan PPG Informatika Gel. 2 UPI.
+              angkatan PPG Calon Guru Informatika dan PPLG Gel. 2 UPI.
             </p>
             <div className="mt-6">
               <input

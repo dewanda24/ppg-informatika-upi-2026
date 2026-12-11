@@ -5,7 +5,7 @@ import { getTimelineEvents } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Perjalanan PPG",
-  description: "Timeline perjalanan 2 semester PPG Prajabatan Informatika Gel. 2 (2026/2027) UPI.",
+  description: "Timeline perjalanan 2 semester PPG Calon Guru Informatika dan PPLG Gel. 2 (2026/2027) UPI.",
 };
 
 export const dynamic = "force-dynamic";

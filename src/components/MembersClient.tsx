@@ -91,8 +91,8 @@ export function MembersClient({
     <div>
       <PageHeader
         badge={`Direktori Angkatan • Kelas A (${countA}) & Kelas B (${countB})`}
-        title="Profil Mahasiswa PPG Informatika"
-        description="Kenali calon guru profesional Informatika Gelombang 2 (2026/2027) UPI beserta bidang keahlian mengajar, portofolio, dan penempatan PPL."
+        title="Profil Mahasiswa PPG Informatika & PPLG"
+        description="Kenali calon guru profesional Informatika dan PPLG Gelombang 2 (2026/2027) UPI beserta bidang keahlian mengajar, portofolio, dan penempatan PPL."
       />
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
