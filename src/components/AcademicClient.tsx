@@ -20,6 +20,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { FadeIn, PageHeader } from "./MotionPrimitives";
+import { GroupedQuickLinks } from "./ImportantLinksDirectory";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type {
   AcademicAnnouncement,
@@ -292,41 +293,8 @@ export function AcademicClient({
               </h2>
             </div>
 
-            <div className="space-y-3">
-              {publicQuickLinks.length === 0 ? (
-                <div className="glass-card rounded-2xl p-5 text-center text-xs text-slate-500 dark:text-slate-400">
-                  Tautan penting akan segera ditambahkan.
-                </div>
-              ) : (
-                publicQuickLinks.map((linkItem) => (
-                  <div
-                    key={linkItem.id}
-                    className="glass-card rounded-2xl p-4 flex items-start justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                        {linkItem.title}
-                      </h3>
-                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                        {linkItem.content}
-                      </p>
-                    </div>
-
-                    {linkItem.url && (
-                      <a
-                        href={linkItem.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-xl bg-tech-50 text-tech-600 hover:bg-tech-100 dark:bg-tech-950/70 dark:text-tech-300 transition-colors"
-                        title="Buka tautan"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                      </a>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
+            {/* Tautan Penting dari database (dikelompokkan via kolom link_group) */}
+            <GroupedQuickLinks links={publicQuickLinks} />
 
             {/* Internal Drive Links Section (Terproteksi Server-Side RLS + RPC) */}
             {!unlocked ? (

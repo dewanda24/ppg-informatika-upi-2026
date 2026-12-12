@@ -133,6 +133,8 @@ export function AdminDashboard({
     url: "",
     is_internal: false,
     is_pinned: false,
+    link_group: "",
+    sort_order: 0,
   });
   const [mentorForm, setMentorForm] = useState({
     full_name: "",
@@ -482,6 +484,11 @@ export function AdminDashboard({
       url: announcementForm.url.trim() || null,
       is_internal: announcementForm.is_internal,
       is_pinned: announcementForm.is_pinned,
+      link_group:
+        announcementForm.category === "Tautan Penting"
+          ? announcementForm.link_group.trim() || null
+          : null,
+      sort_order: Number(announcementForm.sort_order) || 0,
     };
     if (editAnnouncementId) {
       if (!isDemoMode) {
@@ -522,6 +529,8 @@ export function AdminDashboard({
       url: "",
       is_internal: false,
       is_pinned: false,
+      link_group: "",
+      sort_order: 0,
     });
   };
 
@@ -1381,6 +1390,8 @@ export function AdminDashboard({
                           url: "",
                           is_internal: false,
                           is_pinned: false,
+                          link_group: "",
+                          sort_order: 0,
                         });
                       }}
                       className="text-xs font-bold text-slate-500 hover:text-slate-900"
@@ -1435,6 +1446,47 @@ export function AdminDashboard({
                   placeholder="URL tautan (opsional, https://... atau /submit)"
                   className={inputCls}
                 />
+                {announcementForm.category === "Tautan Penting" && (
+                  <div className="grid grid-cols-[1fr_6rem] gap-2">
+                    <input
+                      type="text"
+                      list="link-group-options"
+                      value={announcementForm.link_group}
+                      onChange={(e) =>
+                        setAnnouncementForm({
+                          ...announcementForm,
+                          link_group: e.target.value,
+                        })
+                      }
+                      placeholder="Kelompok (opsional, mis. Layanan Perpustakaan UPI)"
+                      className={inputCls}
+                    />
+                    <datalist id="link-group-options">
+                      {Array.from(
+                        new Set(
+                          announcements
+                            .map((a) => a.link_group)
+                            .filter((g): g is string => !!g)
+                        )
+                      ).map((g) => (
+                        <option key={g} value={g} />
+                      ))}
+                    </datalist>
+                    <input
+                      type="number"
+                      value={announcementForm.sort_order}
+                      onChange={(e) =>
+                        setAnnouncementForm({
+                          ...announcementForm,
+                          sort_order: Number(e.target.value),
+                        })
+                      }
+                      placeholder="Urutan"
+                      title="Urutan tampil (kecil = lebih atas)"
+                      className={inputCls}
+                    />
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-4 text-xs">
                   <label className="flex items-center gap-2">
                     <input
@@ -1480,6 +1532,7 @@ export function AdminDashboard({
                     <div>
                       <span className="font-mono font-bold text-tech-600">
                         {a.category} {a.is_internal ? "• INTERNAL" : ""}
+                        {a.link_group ? ` • ${a.link_group}` : ""}
                       </span>
                       <p className="font-bold text-sm text-slate-900 dark:text-white">
                         {a.title}
@@ -1498,6 +1551,8 @@ export function AdminDashboard({
                             url: a.url || "",
                             is_internal: a.is_internal,
                             is_pinned: a.is_pinned,
+                            link_group: a.link_group || "",
+                            sort_order: a.sort_order ?? 0,
                           });
                         }}
                         className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"

@@ -127,6 +127,10 @@ export interface AcademicAnnouncement {
   is_internal: boolean;
   is_pinned: boolean;
   published_at: string;
+  /** Nama kelompok untuk Tautan Penting (mis. "Layanan Perpustakaan UPI"). Kosong = tanpa kelompok. */
+  link_group?: string | null;
+  /** Urutan tampil (kecil = lebih atas). Urutan kelompok mengikuti nilai terkecil di dalamnya. */
+  sort_order?: number;
 }
 
 export interface GalleryItem {

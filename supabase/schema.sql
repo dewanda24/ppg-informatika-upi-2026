@@ -119,7 +119,9 @@ CREATE TABLE IF NOT EXISTS public.academic_announcements (
   url TEXT,
   is_internal BOOLEAN NOT NULL DEFAULT FALSE,
   is_pinned BOOLEAN NOT NULL DEFAULT FALSE,
-  published_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  published_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  link_group TEXT,                          -- kelompok Tautan Penting (NULL = tanpa kelompok)
+  sort_order INTEGER NOT NULL DEFAULT 0     -- urutan tampil (kecil = lebih atas)
 );
 
 -- 9. GALERI MOMEN
@@ -334,5 +336,26 @@ INSERT INTO public.timeline_events (title, phase, event_date, description, statu
 
 INSERT INTO public.academic_announcements (title, content, category, url, is_internal, is_pinned) VALUES
 ('Selamat Datang Mahasiswa PPG Informatika Gel. 2 UPI!', 'Silakan lengkapi profil Kelas A & B melalui menu Kirim Data agar direktori angkatan kita segera terisi lengkap.', 'Pengumuman', '/submit', FALSE, TRUE),
-('Portal LMS PPG Kemendikdasmen', 'Akses materi kuliah, forum diskusi, dan unggah tugas mata kuliah inti PPG Prajabatan.', 'Tautan Penting', 'https://lms-lti.guru.kemendikdasmen.go.id/', FALSE, FALSE),
 ('SPOT UPI (Sistem Pembelajaran Online Terpadu)', 'Portal pembelajaran daring resmi Universitas Pendidikan Indonesia.', 'Tautan Penting', 'https://spot.upi.edu', FALSE, FALSE);
+
+
+-- Tautan Penting berkelompok (Kumpulan Link & Kontak Penting PPG UPI 2026)
+UPDATE public.academic_announcements SET link_group = 'Portal Akademik & Administrasi UPI', sort_order = 16 WHERE url = 'https://spot.upi.edu';
+
+INSERT INTO public.academic_announcements (title, content, category, url, is_internal, is_pinned, link_group, sort_order) VALUES
+('Mandala', 'SSO Terpadu UPI', 'Tautan Penting', 'https://mandala.upi.edu', FALSE, FALSE, 'Portal Akademik & Administrasi UPI', 11),
+('Portal Mahasiswa', 'KRS & Nilai', 'Tautan Penting', 'https://student.upi.edu/', FALSE, FALSE, 'Portal Akademik & Administrasi UPI', 12),
+('E-Form', 'Surat Akademik', 'Tautan Penting', 'https://e-form.upi.edu/', FALSE, FALSE, 'Portal Akademik & Administrasi UPI', 13),
+('ISOLA', 'Portal Informasi UPI', 'Tautan Penting', 'https://isola.upi.edu', FALSE, FALSE, 'Portal Akademik & Administrasi UPI', 14),
+('Sekolah Pascasarjana (SPs)', 'Situs resmi SPs UPI', 'Tautan Penting', 'https://sps.upi.edu', FALSE, FALSE, 'Portal Akademik & Administrasi UPI', 15),
+('LMS PPG (Ruang GTK)', 'Materi & tugas PPG', 'Tautan Penting', 'https://guru.kemendikdasmen.go.id/', FALSE, FALSE, 'LMS & Kegiatan PPL', 21),
+('SIPPP', 'LMS PPL UPI', 'Tautan Penting', 'https://sippp.upi.edu/', FALSE, FALSE, 'LMS & Kegiatan PPL', 22),
+('Web Perpustakaan', 'Situs utama perpustakaan', 'Tautan Penting', 'https://perpustakaan.upi.edu/', FALSE, FALSE, 'Layanan Perpustakaan UPI', 31),
+('Katalog Buku (OPAC)', 'Cari koleksi buku', 'Tautan Penting', 'https://opac-perpustakaan.upi.edu/opac/index.php', FALSE, FALSE, 'Layanan Perpustakaan UPI', 32),
+('Jurnal Terbuka (OALib)', 'Jurnal open access', 'Tautan Penting', 'https://oalib-perpustakaan.upi.edu/Content/about', FALSE, FALSE, 'Layanan Perpustakaan UPI', 33),
+('Unggah Karya Ilmiah (SAPA)', 'Repositori karya ilmiah', 'Tautan Penting', 'https://digilib.upi.edu/sapa/index.php', FALSE, FALSE, 'Layanan Perpustakaan UPI', 34),
+('Pusat Unduhan Berkas', 'Formulir & dokumen', 'Tautan Penting', 'https://perpustakaan.upi.edu/download/', FALSE, FALSE, 'Layanan Perpustakaan UPI', 35),
+('Linktree Perpustakaan', 'Semua tautan perpustakaan', 'Tautan Penting', 'https://linktr.ee/perpustakaan_upi', FALSE, FALSE, 'Layanan Perpustakaan UPI', 36),
+('Hotline', '0813-1657-0771', 'Tautan Penting', 'https://wa.me/6281316570771', FALSE, FALSE, 'Layanan Pengaduan & Satgas (SPPIK UPI)', 41),
+('Instagram', '@upilawanks', 'Tautan Penting', 'https://instagram.com/upilawanks', FALSE, FALSE, 'Layanan Pengaduan & Satgas (SPPIK UPI)', 42),
+('Kantor', 'Gedung DPPM Lt. 4 Ruang 33', 'Tautan Penting', NULL, FALSE, FALSE, 'Layanan Pengaduan & Satgas (SPPIK UPI)', 43);
