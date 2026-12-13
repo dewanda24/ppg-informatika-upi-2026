@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS public.site_settings (
   submission_code TEXT NOT NULL DEFAULT '',
   instagram_url TEXT,
   email TEXT,
+  footer_note TEXT DEFAULT 'Portal Angkatan Mahasiswa — Inisiatif Mahasiswa PPG Calon Guru Informatika dan PPLG UPI',
+  footer_copyright TEXT DEFAULT '2026–2027',
+  footer_credit TEXT DEFAULT 'oleh Calon Guru Informatika dan PPLG Bumi Siliwangi',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -124,12 +127,13 @@ CREATE TABLE IF NOT EXISTS public.academic_announcements (
   sort_order INTEGER NOT NULL DEFAULT 0     -- urutan tampil (kecil = lebih atas)
 );
 
--- 9. GALERI MOMEN
+-- 9. GALERI MOMEN & LIPUTAN
 CREATE TABLE IF NOT EXISTS public.gallery_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   title TEXT NOT NULL,
   category TEXT NOT NULL DEFAULT 'Perkuliahan' CHECK (category IN ('Orientasi', 'Perkuliahan', 'Kebersamaan', 'PPL', 'Proyek Kepemimpinan')),
   image_url TEXT NOT NULL,
+  image_urls TEXT[] NOT NULL DEFAULT '{}',
   caption TEXT DEFAULT '',
   event_date TEXT DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

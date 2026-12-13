@@ -241,7 +241,7 @@ export function LeadershipRoadmapCard({ showSubmitCta = true }: { showSubmitCta?
     {
       num: "02",
       title: "Perancangan",
-      desc: "Menyusun proposal, modul pelatihan, tim pelaksana Kelas A & B, serta mitra kolaborasi.",
+      desc: "Menyusun proposal, modul pelatihan, tim pelaksana angkatan, serta mitra kolaborasi.",
       icon: PenTool,
       color: "bg-amber-50 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300",
     },
@@ -276,7 +276,7 @@ export function LeadershipRoadmapCard({ showSubmitCta = true }: { showSubmitCta?
             Agenda Semester 2 • Sedang Dipersiapkan
           </span>
           <h3 className="mt-2.5 text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
-            Alur Proyek Kepemimpinan Kelas A &amp; Kelas B
+            Alur Proyek Kepemimpinan Angkatan
           </h3>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
             Karena angkatan masih berada di awal Semester 1, berikut 4 tahapan yang akan

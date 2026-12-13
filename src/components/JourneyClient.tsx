@@ -25,7 +25,7 @@ export function JourneyClient({ events }: { events: TimelineEvent[] }) {
       <PageHeader
         badge="Peta Jalan 2 Semester • 2026–2027"
         title="Perjalanan PPG Calon Guru"
-        description="Rekam jejak langkah demi langkah Kelas A & Kelas B Informatika UPI—mulai dari Lapor Diri hingga Pengukuhan Guru Profesional."
+        description="Rekam jejak langkah demi langkah mahasiswa PPG Informatika & PPLG UPI—mulai dari Lapor Diri hingga Pengukuhan Guru Profesional."
       />
 
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14">

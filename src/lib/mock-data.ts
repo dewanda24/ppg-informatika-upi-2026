@@ -24,6 +24,10 @@ export const MOCK_SITE_SETTINGS: SiteSettings = {
   submission_code: "PPG-UPI-G2",
   instagram_url: null,
   email: null,
+  footer_note:
+    "Portal Angkatan Mahasiswa — Inisiatif Mahasiswa PPG Calon Guru Informatika dan PPLG UPI",
+  footer_copyright: "2026–2027",
+  footer_credit: "oleh Calon Guru Informatika dan PPLG Bumi Siliwangi",
 };
 
 // Awal semester: sekolah mitra PPL belum diumumkan (kosong -> memicu Upcoming state pada Peta PPL)
@@ -462,11 +466,13 @@ export const MOCK_ANNOUNCEMENTS: AcademicAnnouncement[] = [
 export const MOCK_GALLERY: GalleryItem[] = [
   {
     id: "g-1",
-    title: "Foto Bersama Orientasi PPG Informatika UPI",
+    title: "Orientasi Mahasiswa Baru PPG Informatika UPI",
     category: "Orientasi",
     image_url: "/images/hero-class.svg",
-    caption: "Hari pertama Kelas A dan Kelas B berkumpul di kampus Bumi Siliwangi.",
-    event_date: "November 2026",
+    image_urls: ["/images/hero-class.svg", "/images/gallery-class.svg", "/images/gallery-community.svg"],
+    caption:
+      "Kegiatan Orientasi Mahasiswa PPG Calon Guru Informatika dan PPLG Gelombang 2 Tahun 2026/2027 berlangsung pada 7–8 Desember 2026 di Kampus Bumi Siliwangi, Universitas Pendidikan Indonesia.\n\nSelama dua hari pelaksanaan, mahasiswa Kelas A dan Kelas B mengikuti pengenalan sistem perkuliahan Sekolah Pascasarjana UPI, tata kelola LMS Ruang GTK & SPOT UPI, serta sesi penguatan kolaborasi lintas kelas.",
+    event_date: "7–8 Desember 2026",
   },
   {
     id: "g-2",

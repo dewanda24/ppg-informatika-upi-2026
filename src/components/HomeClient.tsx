@@ -17,7 +17,10 @@ import {
   CircleDashed,
   GraduationCap,
   User,
+  Layers,
+  Newspaper,
 } from "lucide-react";
+import { getGalleryImages } from "@/lib/gallery";
 import {
   AnimatedCounter,
   FadeIn,
@@ -55,7 +58,7 @@ interface HomeClientProps {
 const MARQUEE_ITEMS = [
   "PPG CALON GURU INFORMATIKA & PPLG",
   "UNIVERSITAS PENDIDIKAN INDONESIA",
-  "KELAS A & KELAS B",
+  "ANGKATAN SYNTAX '26",
   "BUMI SILIWANGI",
   "RPL & WEB DEVELOPMENT",
   "TKJ & JARINGAN",
@@ -440,7 +443,7 @@ export function HomeClient({
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold bg-upi-600 hover:bg-upi-500 text-white shadow-lg shadow-upi-950/50 transition-all hover:-translate-y-0.5"
             >
               <Users className="w-4 h-4" />
-              <span>Kenali Kelas A &amp; B</span>
+              <span>Kenali Anggota Angkatan</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
@@ -764,6 +767,104 @@ export function HomeClient({
       </section>
 
       {/* ================================================================
+          6B. LIPUTAN & MOMEN TERBARU (GALERI ANGKATAN)
+      ================================================================ */}
+      {gallery.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+          <FadeIn>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+              <div>
+                <span className="text-xs font-mono font-bold uppercase tracking-wider text-upi-600 dark:text-upi-400">
+                  Dokumentasi &amp; Berita Kegiatan
+                </span>
+                <h2 className="mt-1 text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                  Liputan &amp; Momen Terbaru
+                </h2>
+              </div>
+              <Link
+                href="/gallery"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-upi-600 dark:text-upi-400 hover:underline"
+              >
+                <span>Buka Semua Galeri</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </FadeIn>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+            {gallery.slice(0, 3).map((item, i) => {
+              const images = getGalleryImages(item);
+              const coverUrl = images[0] || item.image_url;
+              const isAlbum = images.length > 1;
+
+              return (
+                <FadeIn key={item.id} delay={i * 0.08}>
+                  <Link
+                    href={`/gallery?id=${encodeURIComponent(item.id)}`}
+                    className="relative group block h-full"
+                  >
+                    {isAlbum && (
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-x-3 -top-2 h-full rounded-2xl bg-slate-200/80 dark:bg-slate-800/70 border border-slate-300/60 dark:border-slate-700/60 -z-10 transition-transform duration-300 group-hover:-translate-y-1"
+                      />
+                    )}
+                    <article className="bento-card overflow-hidden h-full flex flex-col justify-between p-0">
+                      <div>
+                        <div className="relative aspect-[16/10] overflow-hidden bg-slate-900">
+                          <img
+                            src={coverUrl}
+                            alt={item.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                          {isAlbum && (
+                            <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-slate-950/75 text-white backdrop-blur-md border border-white/15">
+                              <Layers className="w-3.5 h-3.5 text-amber-300" />
+                              <span>{images.length} Foto</span>
+                            </span>
+                          )}
+                        </div>
+                        <div className="p-5">
+                          <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                            <span className="font-bold text-upi-600 dark:text-upi-400">
+                              {item.category}
+                            </span>
+                            {item.event_date && (
+                              <span className="inline-flex items-center gap-1">
+                                <Calendar className="w-3 h-3" />
+                                {item.event_date}
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="mt-1.5 text-base font-extrabold text-slate-900 dark:text-white leading-snug">
+                            {item.title}
+                          </h3>
+                          {item.caption && (
+                            <p className="mt-2 text-xs text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed">
+                              {item.caption}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="px-5 pb-4 pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs font-bold text-upi-600 dark:text-upi-400">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Newspaper className="w-3.5 h-3.5" />
+                          <span>Baca Liputan</span>
+                        </span>
+                        <span className="transition-transform group-hover:translate-x-1">
+                          →
+                        </span>
+                      </div>
+                    </article>
+                  </Link>
+                </FadeIn>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ================================================================
           7. APRESIASI DOSEN UPI & GURU PAMONG
       ================================================================ */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
@@ -781,7 +882,7 @@ export function HomeClient({
                   Terima Kasih kepada Dosen UPI &amp; Guru Pamong
                 </h2>
                 <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
-                  Perjalanan Kelas A &amp; Kelas B menjadi guru profesional Informatika
+                  Perjalanan mahasiswa PPG Calon Guru Informatika &amp; PPLG menjadi guru profesional
                   tidak lepas dari bimbingan Bapak/Ibu Dosen di Bumi Siliwangi serta para
                   Guru Pamong di sekolah mitra.
                 </p>

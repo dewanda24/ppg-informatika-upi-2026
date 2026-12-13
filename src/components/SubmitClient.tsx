@@ -380,7 +380,7 @@ export function SubmitClient({
   return (
     <div>
       <PageHeader
-        badge="Self-Service Input • Kelas A & B"
+        badge="Self-Service Input • Angkatan"
         title="Kirim Data Angkatan"
         description="Kirim profil dirimu, karya/modul ajar, atau kesan & pesan secara mandiri. Setiap kiriman akan masuk antrean moderasi Admin sebelum dipublikasikan."
       />

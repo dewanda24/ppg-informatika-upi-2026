@@ -111,9 +111,9 @@ export function AcademicClient({
   return (
     <div>
       <PageHeader
-        badge="Hub Informasi Semester 1 • Kelas A & B"
+        badge="Hub Informasi Semester 1"
         title="Info Akademik & Jadwal Kuliah"
-        description="Pusat rujukan cepat jadwal perkuliahan Kelas A & Kelas B, tahapan akademik 2 semester, papan pengumuman, serta tautan resmi PPG UPI."
+        description="Pusat rujukan cepat jadwal perkuliahan, tahapan akademik 2 semester, papan pengumuman, serta tautan resmi PPG UPI."
       />
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-14">

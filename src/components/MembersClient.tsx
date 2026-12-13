@@ -169,7 +169,7 @@ export function MembersClient({
         {members.length === 0 ? (
           <div className="glass-card rounded-3xl p-8 sm:p-10 text-center border-dashed border-upi-300 dark:border-upi-800">
             <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">
-              Direktori Kelas A &amp; B Siap Diisi!
+              Direktori Angkatan Siap Diisi!
             </h3>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 max-w-lg mx-auto">
               Belum ada profil mahasiswa yang dipublikasikan. Yuk jadi yang pertama
@@ -312,7 +312,7 @@ export function MembersClient({
         <div className="mt-12 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-6 flex flex-col sm:flex-row items-center justify-between gap-4 bg-white/60 dark:bg-slate-900/50">
           <div>
             <h3 className="font-bold text-slate-900 dark:text-white">
-              Namamu belum ada di Direktori Kelas A / B?
+              Namamu belum ada di Direktori Angkatan?
             </h3>
             <p className="text-sm text-slate-600 dark:text-slate-400">
               Kirim profil, foto, bidang keahlian, dan link portofoliomu lewat form mandiri!

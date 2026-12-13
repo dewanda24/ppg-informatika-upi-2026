@@ -55,7 +55,7 @@ export default function PplLeafletMap({
           `<div style="min-width:210px;padding:4px 2px;">
             <div style="font-size:10px;font-weight:700;color:#c81e3a;text-transform:uppercase;letter-spacing:0.06em;">LPTK Pusat • Titik Awal</div>
             <div style="font-weight:800;font-size:14px;color:#0f172a;margin-top:2px;">Universitas Pendidikan Indonesia</div>
-            <div style="font-size:12px;color:#475569;margin-top:4px;">Jl. Dr. Setiabudhi No. 229, Bandung • Markas Kelas A &amp; B SYNTAX '26.</div>
+            <div style="font-size:12px;color:#475569;margin-top:4px;">Jl. Dr. Setiabudhi No. 229, Bandung • Markas Angkatan SYNTAX '26.</div>
           </div>`
         );
 

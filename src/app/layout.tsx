@@ -30,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
       default: siteTitle,
       template: `%s | ${settings.site_name}`,
     },
-    description: `${settings.tagline} Portal angkatan mahasiswa ${settings.cohort_label} ${settings.university} (Kelas A & Kelas B).`,
+    description: `${settings.tagline} Portal angkatan mahasiswa ${settings.cohort_label} ${settings.university}.`,
     openGraph: {
       title: siteTitle,
       description: settings.tagline,

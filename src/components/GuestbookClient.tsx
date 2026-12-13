@@ -12,7 +12,7 @@ export function GuestbookClient({ entries }: { entries: GuestbookEntry[] }) {
       <PageHeader
         badge="Dinding Ucapan & Harapan"
         title="Kesan & Pesan Angkatan"
-        description="Ruang hangat berbagi semangat, kesan, dan doa dari Dosen UPI, Guru Pamong, serta seluruh mahasiswa Kelas A & B SYNTAX '26."
+        description="Ruang hangat berbagi semangat, kesan, dan doa dari Dosen UPI, Guru Pamong, serta seluruh mahasiswa angkatan SYNTAX '26."
       />
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -37,7 +37,7 @@ export function GuestbookClient({ entries }: { entries: GuestbookEntry[] }) {
               Jadilah yang Pertama Menulis Kesan &amp; Pesan!
             </h3>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 max-w-lg mx-auto">
-              Bagikan semangat awal semester, harapan untuk Kelas A &amp; B, atau ucapan
+              Bagikan semangat awal semester, harapan untuk angkatan SYNTAX &apos;26, atau ucapan
               terima kasih kepada Bapak/Ibu Dosen UPI.
             </p>
             <Link

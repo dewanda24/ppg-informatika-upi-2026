@@ -38,11 +38,15 @@ export function Footer({ settings }: { settings: SiteSettings }) {
             </p>
             <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-upi-600 dark:text-upi-400">
               <MapPin className="w-3.5 h-3.5 shrink-0" />
-              <span>{settings.university} • Kelas A &amp; Kelas B</span>
+              <span>{settings.university}</span>
             </p>
-            <p className="mt-3 text-[11px] text-slate-500 dark:text-slate-400 max-w-md leading-relaxed border-l-2 border-slate-200 dark:border-slate-700 pl-2.5">
-              Portal Angkatan Mahasiswa — Inisiatif Mahasiswa PPG Calon Guru Informatika dan PPLG UPI
-            </p>
+            {(settings.footer_note ??
+              "Portal Angkatan Mahasiswa — Inisiatif Mahasiswa PPG Calon Guru Informatika dan PPLG UPI") && (
+              <p className="mt-3 text-[11px] text-slate-500 dark:text-slate-400 max-w-md leading-relaxed border-l-2 border-slate-200 dark:border-slate-700 pl-2.5">
+                {settings.footer_note ||
+                  "Portal Angkatan Mahasiswa — Inisiatif Mahasiswa PPG Calon Guru Informatika dan PPLG UPI"}
+              </p>
+            )}
           </div>
 
           <div>
@@ -57,7 +61,7 @@ export function Footer({ settings }: { settings: SiteSettings }) {
               </li>
               <li>
                 <Link href="/members" className="hover:text-upi-600 dark:hover:text-upi-400">
-                  Direktori Anggota (Kelas A &amp; B)
+                  Direktori Anggota
                 </Link>
               </li>
               <li>
@@ -127,7 +131,8 @@ export function Footer({ settings }: { settings: SiteSettings }) {
 
         <div className="mt-10 pt-6 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           <p>
-            &copy; 2026–2027 {settings.site_name} • {settings.university}
+            &copy; {settings.footer_copyright || "2026–2027"} {settings.site_name} •{" "}
+            {settings.university}
           </p>
           <p className="inline-flex items-center gap-1.5 flex-wrap justify-center sm:justify-end">
             <span>Dibangun dengan</span>
@@ -140,7 +145,10 @@ export function Footer({ settings }: { settings: SiteSettings }) {
             >
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
             </svg>
-            <span>oleh Calon Guru Informatika dan PPLG Bumi Siliwangi</span>
+            <span>
+              {settings.footer_credit ||
+                "oleh Calon Guru Informatika dan PPLG Bumi Siliwangi"}
+            </span>
           </p>
         </div>
       </div>

@@ -24,9 +24,11 @@ import {
   ExternalLink,
   AlertTriangle,
   Star,
+  Layers,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/image-compress";
+import { getGalleryImages } from "@/lib/gallery";
 import type {
   AcademicAnnouncement,
   AcademicSchedule,
@@ -149,6 +151,7 @@ export function AdminDashboard({
     description: "",
     status: "upcoming" as TimelineStatus,
   });
+  const [editingGalleryId, setEditingGalleryId] = useState<string | null>(null);
   const [newGallery, setNewGallery] = useState({
     title: "",
     category: "Perkuliahan" as GalleryCategory,
@@ -156,8 +159,10 @@ export function AdminDashboard({
     event_date: "",
     image_url: "",
   });
+  const [existingGalleryUrls, setExistingGalleryUrls] = useState<string[]>([]);
   const [heroFile, setHeroFile] = useState<File | null>(null);
-  const [galleryFile, setGalleryFile] = useState<File | null>(null);
+  const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<{
     table:
@@ -638,47 +643,107 @@ export function AdminDashboard({
     });
   };
 
-  // ---- Add Gallery ----
-  const handleAddGallery = async (e: React.FormEvent) => {
+  // ---- Add / Edit Gallery (Multi-Foto & Liputan) ----
+  const resetGalleryForm = () => {
+    setEditingGalleryId(null);
+    setNewGallery({
+      title: "",
+      category: "Perkuliahan",
+      caption: "",
+      event_date: "",
+      image_url: "",
+    });
+    setExistingGalleryUrls([]);
+    setGalleryFiles([]);
+  };
+
+  const startEditGallery = (g: GalleryItem) => {
+    setEditingGalleryId(g.id);
+    setNewGallery({
+      title: g.title,
+      category: g.category,
+      caption: g.caption || "",
+      event_date: g.event_date || "",
+      image_url: "",
+    });
+    setExistingGalleryUrls(getGalleryImages(g));
+    setGalleryFiles([]);
+  };
+
+  const handleSaveGallery = async (e: React.FormEvent) => {
     e.preventDefault();
+    setUploadingGallery(true);
     try {
-      let imageUrl = newGallery.image_url.trim();
-      if (galleryFile && !isDemoMode) {
-        imageUrl = await uploadToStorage(galleryFile, "gallery", 1600);
+      const uploadedUrls: string[] = [];
+      if (galleryFiles.length > 0 && !isDemoMode) {
+        for (const file of galleryFiles) {
+          const url = await uploadToStorage(file, "gallery", 1600);
+          uploadedUrls.push(url);
+        }
       }
-      if (!imageUrl) {
-        imageUrl = "/images/gallery-class.svg";
+
+      const pastedUrls = newGallery.image_url
+        .split(/[\n,]+/)
+        .map((u) => u.trim())
+        .filter(Boolean);
+
+      const allUrls = Array.from(
+        new Set([...existingGalleryUrls, ...uploadedUrls, ...pastedUrls])
+      );
+
+      if (allUrls.length === 0) {
+        allUrls.push("/images/gallery-class.svg");
       }
+
       const payload = {
         title: newGallery.title.trim(),
         category: newGallery.category,
         caption: newGallery.caption.trim(),
         event_date: newGallery.event_date.trim(),
-        image_url: imageUrl,
+        image_url: allUrls[0],
+        image_urls: allUrls,
       };
-      if (isDemoMode) {
-        setGallery((p) => [{ ...payload, id: `g-${Date.now()}` }, ...p]);
+
+      if (editingGalleryId) {
+        if (isDemoMode) {
+          setGallery((p) =>
+            p.map((x) => (x.id === editingGalleryId ? { ...x, ...payload } : x))
+          );
+        } else {
+          const supabase = createClient()!;
+          const { data, error } = await supabase
+            .from("gallery_items")
+            .update(payload)
+            .eq("id", editingGalleryId)
+            .select()
+            .single();
+          if (error) throw error;
+          setGallery((p) =>
+            p.map((x) => (x.id === editingGalleryId ? (data as GalleryItem) : x))
+          );
+        }
+        notify("Momen galeri & liputan diperbarui!");
       } else {
-        const supabase = createClient()!;
-        const { data, error } = await supabase
-          .from("gallery_items")
-          .insert(payload)
-          .select()
-          .single();
-        if (error) throw error;
-        setGallery((p) => [data as GalleryItem, ...p]);
+        if (isDemoMode) {
+          setGallery((p) => [{ ...payload, id: `g-${Date.now()}` }, ...p]);
+        } else {
+          const supabase = createClient()!;
+          const { data, error } = await supabase
+            .from("gallery_items")
+            .insert(payload)
+            .select()
+            .single();
+          if (error) throw error;
+          setGallery((p) => [data as GalleryItem, ...p]);
+        }
+        notify(`Momen galeri ditambahkan (${allUrls.length} foto)!`);
       }
-      setNewGallery({
-        title: "",
-        category: "Perkuliahan",
-        caption: "",
-        event_date: "",
-        image_url: "",
-      });
-      setGalleryFile(null);
-      notify("Foto galeri ditambahkan!");
+
+      resetGalleryForm();
     } catch (err) {
       notify(err instanceof Error ? err.message : "Gagal upload galeri.");
+    } finally {
+      setUploadingGallery(false);
     }
   };
 
@@ -853,7 +918,7 @@ export function AdminDashboard({
                   Semua Antrean Moderasi Bersih!
                 </h2>
                 <p className="text-sm text-slate-500 mt-1">
-                  Kiriman baru dari teman-teman Kelas A &amp; B melalui halaman /submit akan
+                  Kiriman baru dari mahasiswa angkatan melalui halaman /submit akan
                   muncul di sini.
                 </p>
               </div>
@@ -1162,6 +1227,81 @@ export function AdminDashboard({
                   onChange={(e) =>
                     setSettings({ ...settings, email: e.target.value })
                   }
+                  className={inputCls}
+                />
+              </div>
+            </div>
+
+            <div className="pt-5 border-t border-slate-200 dark:border-slate-800 space-y-4">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  Pengaturan Footer
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Teks yang tampil di bagian bawah seluruh halaman publik (selain Brand, Tagline, Instagram, dan Email di atas).
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className={labelCls}>Nama Universitas / Institusi</label>
+                  <input
+                    type="text"
+                    value={settings.university}
+                    onChange={(e) =>
+                      setSettings({ ...settings, university: e.target.value })
+                    }
+                    placeholder="Universitas Pendidikan Indonesia"
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Tahun Copyright Footer</label>
+                  <input
+                    type="text"
+                    value={settings.footer_copyright ?? "2026–2027"}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        footer_copyright: e.target.value,
+                      })
+                    }
+                    placeholder="2026–2027"
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className={labelCls}>Keterangan / Catatan Portal di Footer</label>
+                <input
+                  type="text"
+                  value={
+                    settings.footer_note ??
+                    "Portal Angkatan Mahasiswa — Inisiatif Mahasiswa PPG Calon Guru Informatika dan PPLG UPI"
+                  }
+                  onChange={(e) =>
+                    setSettings({ ...settings, footer_note: e.target.value })
+                  }
+                  placeholder="Portal Angkatan Mahasiswa — Inisiatif Mahasiswa..."
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label className={labelCls}>
+                  Teks Kredit Bawah (setelah &ldquo;Dibangun dengan ♥ ...&rdquo;)
+                </label>
+                <input
+                  type="text"
+                  value={
+                    settings.footer_credit ??
+                    "oleh Calon Guru Informatika dan PPLG Bumi Siliwangi"
+                  }
+                  onChange={(e) =>
+                    setSettings({ ...settings, footer_credit: e.target.value })
+                  }
+                  placeholder="oleh Calon Guru Informatika dan PPLG Bumi Siliwangi"
                   className={inputCls}
                 />
               </div>
@@ -2023,15 +2163,31 @@ export function AdminDashboard({
         )}
 
         {/* ============================================================
-            TAB 7: GALERI FOTO (AUTO-KOMPRES)
+            TAB 7: GALERI FOTO & LIPUTAN (MULTI-FOTO + AUTO-KOMPRES)
         ============================================================ */}
         {tab === "gallery" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <form
-              onSubmit={handleAddGallery}
-              className="lg:col-span-4 glass-card rounded-2xl p-5 space-y-3 self-start"
+              onSubmit={handleSaveGallery}
+              className="lg:col-span-5 glass-card rounded-2xl p-5 space-y-3 self-start"
             >
-              <h3 className="font-extrabold text-base">Tambah Foto Galeri</h3>
+              <div className="flex items-center justify-between">
+                <h3 className="font-extrabold text-base">
+                  {editingGalleryId
+                    ? "Edit Momen & Liputan"
+                    : "Tambah Momen / Liputan Galeri"}
+                </h3>
+                {editingGalleryId && (
+                  <button
+                    type="button"
+                    onClick={resetGalleryForm}
+                    className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                  >
+                    Batal Edit
+                  </button>
+                )}
+              </div>
+
               <input
                 type="text"
                 required
@@ -2039,110 +2195,185 @@ export function AdminDashboard({
                 onChange={(e) =>
                   setNewGallery({ ...newGallery, title: e.target.value })
                 }
-                placeholder="Judul Momen"
+                placeholder="Judul Momen / Berita (Contoh: Orientasi Mahasiswa PPG)"
                 className={inputCls}
               />
-              <select
-                value={newGallery.category}
-                onChange={(e) =>
-                  setNewGallery({
-                    ...newGallery,
-                    category: e.target.value as GalleryCategory,
-                  })
-                }
-                className={inputCls}
-              >
-                {[
-                  "Orientasi",
-                  "Perkuliahan",
-                  "Kebersamaan",
-                  "PPL",
-                  "Proyek Kepemimpinan",
-                ].map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="text"
-                value={newGallery.event_date}
-                onChange={(e) =>
-                  setNewGallery({ ...newGallery, event_date: e.target.value })
-                }
-                placeholder="Bulan & Tahun (Contoh: Desember 2026)"
-                className={inputCls}
-              />
+              <div className="grid grid-cols-2 gap-2.5">
+                <select
+                  value={newGallery.category}
+                  onChange={(e) =>
+                    setNewGallery({
+                      ...newGallery,
+                      category: e.target.value as GalleryCategory,
+                    })
+                  }
+                  className={inputCls}
+                >
+                  {[
+                    "Orientasi",
+                    "Perkuliahan",
+                    "Kebersamaan",
+                    "PPL",
+                    "Proyek Kepemimpinan",
+                  ].map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={newGallery.event_date}
+                  onChange={(e) =>
+                    setNewGallery({ ...newGallery, event_date: e.target.value })
+                  }
+                  placeholder="Tanggal (Mis: 7–8 Des 2026)"
+                  className={inputCls}
+                />
+              </div>
+
+              {existingGalleryUrls.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-mono text-slate-500">
+                    Foto tersimpan ({existingGalleryUrls.length}) — klik × untuk hapus:
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {existingGalleryUrls.map((url, idx) => (
+                      <div
+                        key={`${url}-${idx}`}
+                        className="relative w-16 h-12 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700"
+                      >
+                        <img
+                          src={url}
+                          alt={`Foto ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExistingGalleryUrls((prev) =>
+                              prev.filter((_, i) => i !== idx)
+                            )
+                          }
+                          aria-label="Hapus foto dari album"
+                          className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <label className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 cursor-pointer text-xs">
-                <Upload className="w-4 h-4 text-upi-500" />
+                <Upload className="w-4 h-4 text-upi-500 shrink-0" />
                 <span className="truncate">
-                  {galleryFile
-                    ? galleryFile.name
-                    : "Upload foto (otomatis dikompres)..."}
+                  {galleryFiles.length > 0
+                    ? `${galleryFiles.length} foto dipilih (siap dikompres & upload)`
+                    : "Pilih 1 atau banyak foto sekaligus..."}
                 </span>
                 <input
                   type="file"
+                  multiple
                   accept="image/*,.heic,.heif"
-                  onChange={(e) => setGalleryFile(e.target.files?.[0] || null)}
+                  onChange={(e) =>
+                    setGalleryFiles(Array.from(e.target.files || []))
+                  }
                   className="hidden"
                 />
               </label>
+
               <input
                 type="text"
                 value={newGallery.image_url}
                 onChange={(e) =>
                   setNewGallery({ ...newGallery, image_url: e.target.value })
                 }
-                placeholder="Atau tempel URL gambar..."
+                placeholder="Atau tempel URL gambar (pisahkan koma jika >1)..."
                 className={inputCls}
               />
+
               <textarea
-                rows={2}
+                rows={6}
                 value={newGallery.caption}
                 onChange={(e) =>
                   setNewGallery({ ...newGallery, caption: e.target.value })
                 }
-                placeholder="Caption singkat..."
+                placeholder="Narasi / berita kegiatan (mendukung multi-paragraf formal, tekan Enter 2x untuk paragraf baru)..."
                 className={inputCls}
               />
+
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl text-xs font-bold bg-upi-600 text-white hover:bg-upi-700"
+                disabled={uploadingGallery}
+                className="w-full py-2.5 rounded-xl text-xs font-bold bg-upi-600 text-white hover:bg-upi-700 disabled:opacity-60"
               >
-                Unggah ke Galeri
+                {uploadingGallery
+                  ? "Mengompres & Mengunggah..."
+                  : editingGalleryId
+                  ? "Simpan Perubahan Momen"
+                  : "Publikasikan ke Galeri"}
               </button>
             </form>
 
-            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {gallery.map((g) => (
-                <div
-                  key={g.id}
-                  className="glass-card rounded-2xl overflow-hidden flex flex-col justify-between"
-                >
-                  <img
-                    src={g.image_url}
-                    alt={g.title}
-                    className="w-full h-36 object-cover bg-slate-900"
-                  />
-                  <div className="p-4 flex items-start justify-between gap-2">
-                    <div>
-                      <span className="text-[10px] font-mono font-bold text-upi-600">
-                        {g.category} • {g.event_date}
-                      </span>
-                      <h4 className="font-bold text-sm text-slate-900 dark:text-white">
-                        {g.title}
-                      </h4>
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 self-start">
+              {gallery.map((g) => {
+                const imgs = getGalleryImages(g);
+                return (
+                  <div
+                    key={g.id}
+                    className="glass-card rounded-2xl overflow-hidden flex flex-col justify-between"
+                  >
+                    <div className="relative">
+                      <img
+                        src={imgs[0] || g.image_url}
+                        alt={g.title}
+                        className="w-full h-36 object-cover bg-slate-900"
+                      />
+                      {imgs.length > 1 && (
+                        <span className="absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-950/75 text-white">
+                          <Layers className="w-3 h-3 text-amber-300" />
+                          {imgs.length} Foto
+                        </span>
+                      )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => deleteRow("gallery_items", g.id)}
-                      className="p-1.5 rounded-lg text-red-500 hover:bg-red-50"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="p-4 flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-mono font-bold text-upi-600">
+                          {g.category} {g.event_date ? `• ${g.event_date}` : ""}
+                        </span>
+                        <h4 className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                          {g.title}
+                        </h4>
+                        {g.caption && (
+                          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                            {g.caption}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => startEditGallery(g)}
+                          aria-label="Edit momen"
+                          className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteRow("gallery_items", g.id)}
+                          aria-label="Hapus momen"
+                          className="p-1.5 rounded-lg text-red-500 hover:bg-red-50"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

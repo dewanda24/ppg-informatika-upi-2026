@@ -30,6 +30,9 @@ export interface SiteSettings {
   submission_code: string;
   instagram_url: string | null;
   email: string | null;
+  footer_note?: string | null;
+  footer_copyright?: string | null;
+  footer_credit?: string | null;
   updated_at?: string;
 }
 
@@ -138,6 +141,8 @@ export interface GalleryItem {
   title: string;
   category: GalleryCategory;
   image_url: string;
+  /** Daftar seluruh foto dalam 1 album momen (opsional untuk kompatibilitas data lama). */
+  image_urls?: string[] | null;
   caption: string;
   event_date: string;
   created_at?: string;

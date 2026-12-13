@@ -34,7 +34,7 @@ export function WorksClient({ works }: { works: WorkItem[] }) {
   return (
     <div>
       <PageHeader
-        badge="Showcase Portofolio • Kelas A & B"
+        badge="Showcase Portofolio Angkatan"
         title="Etalase Karya & Proyek Kepemimpinan"
         description="Kumpulan Modul Ajar Kurikulum Merdeka, Media Pembelajaran interaktif, Aplikasi Edukasi, serta dokumentasi Proyek Kepemimpinan calon guru Informatika UPI."
       />
@@ -140,7 +140,7 @@ export function WorksClient({ works }: { works: WorkItem[] }) {
             <UpcomingBanner
               stageLabel="Awal Semester 1 • Siap Diisi"
               title="Belum Ada Karya di Kategori Ini"
-              description="Mulai dari tugas perangkat ajar Semester 1, LKPD interaktif, hingga proyek aplikasi edukasi—teman-teman Kelas A & B sudah bisa mengirimkan karya pertamanya kapan saja!"
+              description="Mulai dari tugas perangkat ajar Semester 1, LKPD interaktif, hingga proyek aplikasi edukasi—teman-teman angkatan sudah bisa mengirimkan karya pertamanya kapan saja!"
               ctaHref="/submit?tab=work"
               ctaLabel="Kirim Karya Pertamamu"
             />

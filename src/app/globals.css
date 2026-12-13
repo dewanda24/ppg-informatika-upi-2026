@@ -80,6 +80,15 @@
   @apply bg-upi-500;
 }
 
+/* Sembunyikan scrollbar visual tapi tetap bisa di-scroll (mouse/touch) */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Leaflet map popup & dark mode overrides */
 .leaflet-container {
   font-family: inherit;

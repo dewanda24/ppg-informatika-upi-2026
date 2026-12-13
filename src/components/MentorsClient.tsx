@@ -35,7 +35,7 @@ export function MentorsClient({ mentors }: { mentors: Mentor[] }) {
       <PageHeader
         badge="Apresiasi & Hall of Mentors"
         title="Dosen UPI, Fasilitator & Guru Pamong"
-        description="Ungkapan terima kasih mendalam kepada para pendidik dan fasilitator yang membimbing perjalanan Kelas A & Kelas B di Universitas Pendidikan Indonesia dan sekolah mitra PPL."
+        description="Ungkapan terima kasih mendalam kepada para pendidik dan fasilitator yang membimbing perjalanan mahasiswa PPG di Universitas Pendidikan Indonesia dan sekolah mitra PPL."
       />
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -88,7 +88,7 @@ export function MentorsClient({ mentors }: { mentors: Mentor[] }) {
             }
             description={
               role === "Guru Pamong"
-                ? "Saat ini angkatan masih berada di awal Semester 1. Begitu penempatan sekolah mitra PPL diumumkan, halaman ini akan menampilkan apresiasi khusus bagi seluruh Guru Pamong yang membimbing Kelas A & B."
+                ? "Saat ini angkatan masih berada di awal Semester 1. Begitu penempatan sekolah mitra PPL diumumkan, halaman ini akan menampilkan apresiasi khusus bagi seluruh Guru Pamong yang membimbing mahasiswa PPG."
                 : role === "Fasilitator"
                 ? "Data fasilitator pendamping kelas akan segera tampil di halaman ini begitu dilengkapi oleh koordinator angkatan."
                 : "Daftar dosen pengampu mata kuliah Semester 1 sedang dilengkapi oleh koordinator angkatan."

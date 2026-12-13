@@ -38,7 +38,7 @@ export function PplMapClient({
       <PageHeader
         badge="Peta Interaktif • OpenStreetMap"
         title="Peta Sebaran Sekolah Mitra PPL"
-        description="Memetakan penempatan Praktik Pengalaman Lapangan (PPL 1 & PPL 2) mahasiswa PPG Calon Guru Informatika dan PPLG Kelas A & B UPI."
+        description="Memetakan penempatan Praktik Pengalaman Lapangan (PPL 1 & PPL 2) mahasiswa PPG Calon Guru Informatika dan PPLG UPI."
       />
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
@@ -47,7 +47,7 @@ export function PplMapClient({
           <UpcomingBanner
             stageLabel="Menuju Fase PPL 1 (Semester 1)"
             title="Penempatan Sekolah Mitra PPL Akan Segera Diumumkan"
-            description="Saat ini peta berpusat di Kampus UPI Bumi Siliwangi sebagai titik awal perjalanan kita. Begitu sekolah mitra PPL ditetapkan dan diinput melalui Panel Admin, seluruh pin sekolah beserta daftar mahasiswa Kelas A & B akan tampil interaktif di peta ini."
+            description="Saat ini peta berpusat di Kampus UPI Bumi Siliwangi sebagai titik awal perjalanan kita. Begitu sekolah mitra PPL ditetapkan dan diinput melalui Panel Admin, seluruh pin sekolah beserta daftar mahasiswa penempatan akan tampil interaktif di peta ini."
           />
         )}
 

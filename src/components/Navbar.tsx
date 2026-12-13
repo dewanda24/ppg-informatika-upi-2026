@@ -35,7 +35,7 @@ interface SubItem {
 const ANGKATAN_MENU: SubItem[] = [
   {
     href: "/members",
-    label: "Direktori Kelas A & B",
+    label: "Direktori Anggota",
     desc: "Profil, keahlian & portofolio anggota",
     icon: Users,
   },
@@ -69,7 +69,7 @@ const PERJALANAN_MENU: SubItem[] = [
   {
     href: "/gallery",
     label: "Galeri Momen",
-    desc: "Dokumentasi kegiatan Kelas A & B",
+    desc: "Dokumentasi kegiatan angkatan",
     icon: ImageIcon,
   },
 ];
