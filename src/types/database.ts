@@ -16,6 +16,29 @@ export type GalleryCategory =
 export type MentorRole = "Dosen UPI" | "Fasilitator" | "Guru Pamong";
 export type GuestbookRole = "Dosen UPI" | "Guru Pamong" | "Mahasiswa PPG" | "Tamu";
 export type DayOfWeek = "Senin" | "Selasa" | "Rabu" | "Kamis" | "Jumat" | "Sabtu";
+export type AdminRole = "superadmin" | "class_admin";
+export type GalleryRombel = "Angkatan" | "A" | "B";
+
+export interface AdminUserProfile {
+  user_id: string;
+  role: AdminRole;
+  rombel: Rombel | null;
+  display_name: string;
+  created_at?: string;
+}
+
+export interface AdminActivityLog {
+  id: string;
+  actor_id: string | null;
+  actor_email: string;
+  actor_role: string;
+  actor_rombel: string | null;
+  action: string;
+  target_table: string;
+  target_label: string;
+  details: string;
+  created_at: string;
+}
 
 export interface SiteSettings {
   id: number;
@@ -134,6 +157,7 @@ export interface AcademicAnnouncement {
   link_group?: string | null;
   /** Urutan tampil (kecil = lebih atas). Urutan kelompok mengikuti nilai terkecil di dalamnya. */
   sort_order?: number;
+  created_by?: string | null;
 }
 
 export interface GalleryItem {
@@ -145,6 +169,8 @@ export interface GalleryItem {
   image_urls?: string[] | null;
   caption: string;
   event_date: string;
+  rombel?: GalleryRombel;
+  created_by?: string | null;
   created_at?: string;
 }
 

@@ -25,6 +25,9 @@ import {
   AlertTriangle,
   Star,
   Layers,
+  Activity,
+  Search,
+  Download,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/image-compress";
@@ -32,9 +35,13 @@ import { getGalleryImages } from "@/lib/gallery";
 import type {
   AcademicAnnouncement,
   AcademicSchedule,
+  AdminActivityLog,
+  AdminRole,
+  AdminUserProfile,
   DayOfWeek,
   GalleryCategory,
   GalleryItem,
+  GalleryRombel,
   GuestbookEntry,
   Member,
   Mentor,
@@ -57,11 +64,15 @@ type AdminTab =
   | "timeline"
   | "mentors"
   | "gallery"
-  | "members";
+  | "members"
+  | "activity";
 
 interface AdminDashboardProps {
   isDemoMode: boolean;
+  userId: string;
   userEmail: string;
+  adminRole: AdminRole;
+  adminRombel: Rombel | null;
   initialSettings: SiteSettings;
   initialMembers: Member[];
   initialWorks: WorkItem[];
@@ -72,11 +83,16 @@ interface AdminDashboardProps {
   initialAnnouncements: AcademicAnnouncement[];
   initialMentors: Mentor[];
   initialGallery: GalleryItem[];
+  initialActivityLogs: AdminActivityLog[];
+  initialAdmins: AdminUserProfile[];
 }
 
 export function AdminDashboard({
   isDemoMode,
+  userId,
   userEmail,
+  adminRole,
+  adminRombel,
   initialSettings,
   initialMembers,
   initialWorks,
@@ -87,9 +103,12 @@ export function AdminDashboard({
   initialAnnouncements,
   initialMentors,
   initialGallery,
+  initialActivityLogs,
+  initialAdmins,
 }: AdminDashboardProps) {
+  const isSuperadmin = adminRole === "superadmin";
   const router = useRouter();
-  const [tab, setTab] = useState<AdminTab>("moderation");
+  const [tab, setTab] = useState<AdminTab>(isSuperadmin ? "moderation" : "gallery");
   const [toast, setToast] = useState<string>("");
 
   const [settings, setSettings] = useState<SiteSettings>(initialSettings);
@@ -103,6 +122,25 @@ export function AdminDashboard({
     useState<AcademicAnnouncement[]>(initialAnnouncements);
   const [mentors, setMentors] = useState<Mentor[]>(initialMentors);
   const [gallery, setGallery] = useState<GalleryItem[]>(initialGallery);
+  const [activityLogs, setActivityLogs] =
+    useState<AdminActivityLog[]>(initialActivityLogs);
+
+  // Filter & UX states
+  const [memberSearch, setMemberSearch] = useState("");
+  const [memberRombelFilter, setMemberRombelFilter] = useState<"ALL" | Rombel>(
+    isSuperadmin ? "ALL" : adminRombel || "A"
+  );
+  const [memberSchoolFilter, setMemberSchoolFilter] = useState<string>("ALL");
+  const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
+  const [memberEditForm, setMemberEditForm] = useState<{
+    full_name: string;
+    rombel: Rombel;
+    status: ModerationStatus;
+  }>({ full_name: "", rombel: "A", status: "approved" });
+  const [announcementFilter, setAnnouncementFilter] = useState<
+    "all" | "Pengumuman" | "Tautan Penting" | "internal"
+  >("all");
+  const [logFilter, setLogFilter] = useState<"all" | "class_admin" | "superadmin">("all");
 
   // Edit IDs for inline edit mode
   const [editSchoolId, setEditSchoolId] = useState<string | null>(null);
@@ -120,7 +158,7 @@ export function AdminDashboard({
     longitude: "107.6186",
   });
   const [scheduleForm, setScheduleForm] = useState({
-    rombel: "A" as Rombel,
+    rombel: (isSuperadmin ? "A" : adminRombel || "A") as Rombel,
     day_of_week: "Senin" as DayOfWeek,
     start_time: "08:00",
     end_time: "10:30",
@@ -155,10 +193,50 @@ export function AdminDashboard({
   const [newGallery, setNewGallery] = useState({
     title: "",
     category: "Perkuliahan" as GalleryCategory,
+    rombel: (isSuperadmin ? "Angkatan" : adminRombel || "A") as GalleryRombel,
     caption: "",
     event_date: "",
     image_url: "",
   });
+
+  const logActivity = async (
+    action: string,
+    targetTable: string,
+    targetLabel: string,
+    details = ""
+  ) => {
+    const entry = {
+      actor_id: isDemoMode ? null : userId,
+      actor_email: userEmail,
+      actor_role: adminRole,
+      actor_rombel: adminRombel,
+      action,
+      target_table: targetTable,
+      target_label: targetLabel,
+      details,
+    };
+    if (isDemoMode) {
+      setActivityLogs((prev) => [
+        { ...entry, id: `log-${Date.now()}`, created_at: new Date().toISOString() },
+        ...prev,
+      ]);
+      return;
+    }
+    try {
+      const supabase = createClient();
+      if (!supabase) return;
+      const { data } = await supabase
+        .from("admin_activity_logs")
+        .insert(entry)
+        .select()
+        .single();
+      if (data) {
+        setActivityLogs((prev) => [data as AdminActivityLog, ...prev]);
+      }
+    } catch {
+      // non-blocking audit log
+    }
+  };
   const [existingGalleryUrls, setExistingGalleryUrls] = useState<string[]>([]);
   const [heroFile, setHeroFile] = useState<File | null>(null);
   const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
@@ -283,6 +361,13 @@ export function AdminDashboard({
       setWorks((prev) => prev.map((w) => (w.id === id ? { ...w, status } : w)));
     if (table === "guestbook")
       setGuestbook((prev) => prev.map((g) => (g.id === id ? { ...g, status } : g)));
+    const itemLabel =
+      table === "members"
+        ? members.find((x) => x.id === id)?.full_name || id
+        : table === "works"
+        ? works.find((x) => x.id === id)?.title || id
+        : guestbook.find((x) => x.id === id)?.sender_name || id;
+    void logActivity(status === "approved" ? "approve" : "reject", table, itemLabel);
     notify(`Status diperbarui menjadi "${status}".`);
   };
 
@@ -342,6 +427,7 @@ export function AdminDashboard({
         setAnnouncements((p) => p.filter((x) => x.id !== id));
       if (table === "mentors") setMentors((p) => p.filter((x) => x.id !== id));
       if (table === "gallery_items") setGallery((p) => p.filter((x) => x.id !== id));
+      void logActivity("delete", table, pendingDelete.label);
       notify("Data berhasil dihapus.");
     } finally {
       setDeleting(false);
@@ -469,6 +555,11 @@ export function AdminDashboard({
         if (error) return notify(`Error: ${error.message}`);
         setSchedules((p) => [...p, data as AcademicSchedule]);
       }
+      void logActivity(
+        "create",
+        "academic_schedules",
+        `Kelas ${scheduleForm.rombel}: ${scheduleForm.course_name}`
+      );
       notify("Jadwal kuliah ditambahkan!");
     }
     setScheduleForm({
@@ -482,15 +573,17 @@ export function AdminDashboard({
   // ---- Save Announcement (Create / Update) ----
   const handleSaveAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
+    const effectiveCategory = isSuperadmin ? announcementForm.category : "Pengumuman";
+    const effectiveInternal = isSuperadmin ? announcementForm.is_internal : false;
     const payload = {
       title: announcementForm.title.trim(),
       content: announcementForm.content.trim(),
-      category: announcementForm.category,
+      category: effectiveCategory,
       url: announcementForm.url.trim() || null,
-      is_internal: announcementForm.is_internal,
+      is_internal: effectiveInternal,
       is_pinned: announcementForm.is_pinned,
       link_group:
-        announcementForm.category === "Tautan Penting"
+        effectiveCategory === "Tautan Penting"
           ? announcementForm.link_group.trim() || null
           : null,
       sort_order: Number(announcementForm.sort_order) || 0,
@@ -508,23 +601,30 @@ export function AdminDashboard({
         p.map((a) => (a.id === editAnnouncementId ? { ...a, ...payload } : a))
       );
       setEditAnnouncementId(null);
+      void logActivity("update", "academic_announcements", payload.title);
       notify("Pengumuman / tautan diperbarui!");
     } else {
       if (isDemoMode) {
         setAnnouncements((p) => [
-          { ...payload, id: `an-${Date.now()}`, published_at: new Date().toISOString() },
+          {
+            ...payload,
+            id: `an-${Date.now()}`,
+            published_at: new Date().toISOString(),
+            created_by: userId,
+          },
           ...p,
         ]);
       } else {
         const supabase = createClient()!;
         const { data, error } = await supabase
           .from("academic_announcements")
-          .insert(payload)
+          .insert({ ...payload, created_by: userId })
           .select()
           .single();
         if (error) return notify(`Error: ${error.message}`);
         setAnnouncements((p) => [data as AcademicAnnouncement, ...p]);
       }
+      void logActivity("create", "academic_announcements", payload.title);
       notify("Pengumuman / tautan ditambahkan!");
     }
     setAnnouncementForm({
@@ -649,6 +749,7 @@ export function AdminDashboard({
     setNewGallery({
       title: "",
       category: "Perkuliahan",
+      rombel: (isSuperadmin ? "Angkatan" : adminRombel || "A") as GalleryRombel,
       caption: "",
       event_date: "",
       image_url: "",
@@ -662,6 +763,7 @@ export function AdminDashboard({
     setNewGallery({
       title: g.title,
       category: g.category,
+      rombel: (g.rombel || (isSuperadmin ? "Angkatan" : adminRombel || "A")) as GalleryRombel,
       caption: g.caption || "",
       event_date: g.event_date || "",
       image_url: "",
@@ -695,9 +797,14 @@ export function AdminDashboard({
         allUrls.push("/images/gallery-class.svg");
       }
 
+      const effectiveRombel: GalleryRombel = isSuperadmin
+        ? newGallery.rombel
+        : ((adminRombel || "A") as GalleryRombel);
+
       const payload = {
         title: newGallery.title.trim(),
         category: newGallery.category,
+        rombel: effectiveRombel,
         caption: newGallery.caption.trim(),
         event_date: newGallery.event_date.trim(),
         image_url: allUrls[0],
@@ -722,21 +829,36 @@ export function AdminDashboard({
             p.map((x) => (x.id === editingGalleryId ? (data as GalleryItem) : x))
           );
         }
+        void logActivity(
+          "update",
+          "gallery_items",
+          payload.title,
+          `Rombel: ${effectiveRombel} • ${allUrls.length} foto`
+        );
         notify("Momen galeri & liputan diperbarui!");
       } else {
         if (isDemoMode) {
-          setGallery((p) => [{ ...payload, id: `g-${Date.now()}` }, ...p]);
+          setGallery((p) => [
+            { ...payload, id: `g-${Date.now()}`, created_by: userId },
+            ...p,
+          ]);
         } else {
           const supabase = createClient()!;
           const { data, error } = await supabase
             .from("gallery_items")
-            .insert(payload)
+            .insert({ ...payload, created_by: userId })
             .select()
             .single();
           if (error) throw error;
           setGallery((p) => [data as GalleryItem, ...p]);
         }
-        notify(`Momen galeri ditambahkan (${allUrls.length} foto)!`);
+        void logActivity(
+          "create",
+          "gallery_items",
+          payload.title,
+          `Rombel: ${effectiveRombel} • ${allUrls.length} foto`
+        );
+        notify("Momen galeri & liputan ditambahkan!");
       }
 
       resetGalleryForm();
@@ -780,9 +902,71 @@ export function AdminDashboard({
     notify(next ? "Ditandai sebagai Sorotan!" : "Dihapus dari Sorotan.");
   };
 
-  const pendingMembers = members.filter((m) => m.status === "pending");
-  const pendingWorks = works.filter((w) => w.status === "pending");
-  const pendingGuestbook = guestbook.filter((g) => g.status === "pending");
+  const handleSaveMemberEdit = async (memberId: string) => {
+    const payload = {
+      full_name: memberEditForm.full_name.trim(),
+      rombel: isSuperadmin ? memberEditForm.rombel : adminRombel || memberEditForm.rombel,
+      status: memberEditForm.status,
+    };
+    if (!payload.full_name) return notify("Nama tidak boleh kosong.");
+    if (!isDemoMode) {
+      const supabase = createClient()!;
+      const { error } = await supabase
+        .from("members")
+        .update(payload)
+        .eq("id", memberId);
+      if (error) return notify(`Error: ${error.message}`);
+    }
+    setMembers((prev) =>
+      prev.map((m) => (m.id === memberId ? { ...m, ...payload } : m))
+    );
+    setEditingMemberId(null);
+    void logActivity("update", "members", payload.full_name, `Kelas ${payload.rombel} • ${payload.status}`);
+    notify("Data anggota diperbarui!");
+  };
+
+  const handleExportMembersCsv = (rows: Member[]) => {
+    const schoolById = new Map(schools.map((s) => [s.id, s.name]));
+    const header = ["No", "Nama Lengkap", "Kelas", "Sekolah PPL", "Status"];
+    const csvRows = [
+      header.join(","),
+      ...rows.map((m, idx) =>
+        [
+          idx + 1,
+          `"${(m.full_name || "").replace(/"/g, '""')}"`,
+          `"Kelas ${m.rombel}"`,
+          `"${(m.ppl_school_id ? schoolById.get(m.ppl_school_id) || "" : "").replace(/"/g, '""')}"`,
+          `"${m.status}"`,
+        ].join(",")
+      ),
+    ];
+    const blob = new Blob([csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `anggota-ppg-${isSuperadmin ? "semua" : `kelas-${adminRombel}`}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const scopedMembers = isSuperadmin
+    ? members
+    : members.filter((m) => m.rombel === adminRombel);
+  const scopedWorks = isSuperadmin
+    ? works
+    : works.filter((w) => w.rombel === adminRombel);
+  const scopedSchedules = isSuperadmin
+    ? schedules
+    : schedules.filter((s) => s.rombel === adminRombel);
+  const scopedAnnouncements = isSuperadmin
+    ? announcements
+    : announcements.filter((a) => a.category === "Pengumuman" && !a.is_internal);
+
+  const pendingMembers = scopedMembers.filter((m) => m.status === "pending");
+  const pendingWorks = scopedWorks.filter((w) => w.status === "pending");
+  const pendingGuestbook = isSuperadmin
+    ? guestbook.filter((g) => g.status === "pending")
+    : [];
   const totalPending =
     pendingMembers.length + pendingWorks.length + pendingGuestbook.length;
 
@@ -791,21 +975,30 @@ export function AdminDashboard({
   const labelCls =
     "block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1";
 
-  const TABS: {
+  const ALL_TABS: {
     id: AdminTab;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
     badge?: number;
+    superadminOnly?: boolean;
   }[] = [
     { id: "moderation", label: "Moderasi", icon: ShieldCheck, badge: totalPending },
-    { id: "settings", label: "Pengaturan & Hero", icon: Settings },
+    { id: "settings", label: "Pengaturan & Hero", icon: Settings, superadminOnly: true },
     { id: "academic", label: "Jadwal & Info", icon: Calendar },
-    { id: "schools", label: "Sekolah PPL", icon: MapPin },
-    { id: "timeline", label: "Timeline", icon: Clock },
-    { id: "mentors", label: "Dosen & GP", icon: GraduationCap },
+    { id: "schools", label: "Sekolah PPL", icon: MapPin, superadminOnly: true },
+    { id: "timeline", label: "Timeline", icon: Clock, superadminOnly: true },
+    { id: "mentors", label: "Dosen & GP", icon: GraduationCap, superadminOnly: true },
     { id: "gallery", label: "Galeri", icon: ImageIcon },
     { id: "members", label: "Anggota & Karya", icon: Users },
+    {
+      id: "activity",
+      label: "Log Aktivitas",
+      icon: Activity,
+      badge: activityLogs.filter((l) => l.actor_role === "class_admin").length || undefined,
+      superadminOnly: true,
+    },
   ];
+  const TABS = isSuperadmin ? ALL_TABS : ALL_TABS.filter((t) => !t.superadminOnly);
 
   return (
     <div className="min-h-screen bg-[#F7F7F5] dark:bg-slate-950">
@@ -817,9 +1010,20 @@ export function AdminDashboard({
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
-                Admin Panel • {settings.site_name}
-              </h1>
+              <div className="flex items-center gap-2">
+                <h1 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
+                  Admin Panel • {settings.site_name}
+                </h1>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                    isSuperadmin
+                      ? "bg-upi-100 text-upi-700 dark:bg-upi-950/70 dark:text-upi-300"
+                      : "bg-tech-100 text-tech-700 dark:bg-tech-950/70 dark:text-tech-300"
+                  }`}
+                >
+                  {isSuperadmin ? "SUPERADMIN" : `ADMIN KELAS ${adminRombel || "?"}`}
+                </span>
+              </div>
               <p className="text-[11px] font-mono text-slate-500">{userEmail}</p>
             </div>
           </div>
@@ -1151,49 +1355,16 @@ export function AdminDashboard({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className={labelCls}>Status Fase Aktif</label>
-                <input
-                  type="text"
-                  value={settings.current_phase}
-                  onChange={(e) =>
-                    setSettings({ ...settings, current_phase: e.target.value })
-                  }
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label className={labelCls}>Label Countdown</label>
-                <input
-                  type="text"
-                  value={settings.countdown_label}
-                  onChange={(e) =>
-                    setSettings({ ...settings, countdown_label: e.target.value })
-                  }
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label className={labelCls}>Tanggal Target Countdown</label>
-                <input
-                  type="datetime-local"
-                  value={
-                    settings.countdown_target_date
-                      ? settings.countdown_target_date.slice(0, 16)
-                      : ""
-                  }
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      countdown_target_date: e.target.value
-                        ? new Date(e.target.value).toISOString()
-                        : null,
-                    })
-                  }
-                  className={inputCls}
-                />
-              </div>
+            <div>
+              <label className={labelCls}>Status Fase Aktif</label>
+              <input
+                type="text"
+                value={settings.current_phase}
+                onChange={(e) =>
+                  setSettings({ ...settings, current_phase: e.target.value })
+                }
+                className={inputCls}
+              />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -1363,14 +1534,15 @@ export function AdminDashboard({
 
                 <div className="grid grid-cols-2 gap-3">
                   <select
-                    value={scheduleForm.rombel}
+                    value={isSuperadmin ? scheduleForm.rombel : adminRombel || "A"}
+                    disabled={!isSuperadmin}
                     onChange={(e) =>
                       setScheduleForm({
                         ...scheduleForm,
                         rombel: e.target.value as Rombel,
                       })
                     }
-                    className={inputCls}
+                    className={`${inputCls} disabled:opacity-70`}
                   >
                     <option value="A">Kelas A</option>
                     <option value="B">Kelas B</option>
@@ -1451,7 +1623,7 @@ export function AdminDashboard({
               </form>
 
               <div className="space-y-2">
-                {schedules.map((s) => (
+                {scopedSchedules.map((s) => (
                   <div
                     key={s.id}
                     className="glass-card rounded-xl p-3.5 flex items-center justify-between gap-3 text-xs"
@@ -1552,7 +1724,9 @@ export function AdminDashboard({
                   className={inputCls}
                 >
                   <option value="Pengumuman">Pengumuman</option>
-                  <option value="Tautan Penting">Tautan Penting</option>
+                  {isSuperadmin && (
+                    <option value="Tautan Penting">Tautan Penting</option>
+                  )}
                 </select>
                 <input
                   type="text"
@@ -1628,19 +1802,21 @@ export function AdminDashboard({
                   </div>
                 )}
                 <div className="flex flex-wrap gap-4 text-xs">
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={announcementForm.is_internal}
-                      onChange={(e) =>
-                        setAnnouncementForm({
-                          ...announcementForm,
-                          is_internal: e.target.checked,
-                        })
-                      }
-                    />
-                    Kunci dengan Kode Akses Angkatan (Internal)
-                  </label>
+                  {isSuperadmin && (
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={announcementForm.is_internal}
+                        onChange={(e) =>
+                          setAnnouncementForm({
+                            ...announcementForm,
+                            is_internal: e.target.checked,
+                          })
+                        }
+                      />
+                      Kunci dengan Kode Akses Angkatan (Internal)
+                    </label>
+                  )}
                   <label className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -1663,8 +1839,49 @@ export function AdminDashboard({
                 </button>
               </form>
 
+              {isSuperadmin && (
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { id: "all", label: `Semua (${scopedAnnouncements.length})` },
+                      {
+                        id: "Pengumuman",
+                        label: `Pengumuman (${scopedAnnouncements.filter((a) => a.category === "Pengumuman" && !a.is_internal).length})`,
+                      },
+                      {
+                        id: "Tautan Penting",
+                        label: `Tautan (${scopedAnnouncements.filter((a) => a.category === "Tautan Penting" && !a.is_internal).length})`,
+                      },
+                      {
+                        id: "internal",
+                        label: `Internal (${scopedAnnouncements.filter((a) => a.is_internal).length})`,
+                      },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setAnnouncementFilter(f.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                        announcementFilter === f.id
+                          ? "bg-tech-600 text-white"
+                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <div className="space-y-2">
-                {announcements.map((a) => (
+                {scopedAnnouncements
+                  .filter((a) => {
+                    if (!isSuperadmin || announcementFilter === "all") return true;
+                    if (announcementFilter === "internal") return a.is_internal;
+                    return a.category === announcementFilter && !a.is_internal;
+                  })
+                  .map((a) => (
                   <div
                     key={a.id}
                     className="glass-card rounded-xl p-3.5 flex items-center justify-between gap-3 text-xs"
@@ -1679,34 +1896,42 @@ export function AdminDashboard({
                       </p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        title="Edit"
-                        onClick={() => {
-                          setEditAnnouncementId(a.id);
-                          setAnnouncementForm({
-                            title: a.title,
-                            content: a.content,
-                            category: a.category,
-                            url: a.url || "",
-                            is_internal: a.is_internal,
-                            is_pinned: a.is_pinned,
-                            link_group: a.link_group || "",
-                            sort_order: a.sort_order ?? 0,
-                          });
-                        }}
-                        className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        title="Hapus"
-                        onClick={() => deleteRow("academic_announcements", a.id)}
-                        className="p-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {(isSuperadmin || a.created_by === userId) ? (
+                        <>
+                          <button
+                            type="button"
+                            title="Edit"
+                            onClick={() => {
+                              setEditAnnouncementId(a.id);
+                              setAnnouncementForm({
+                                title: a.title,
+                                content: a.content,
+                                category: a.category,
+                                url: a.url || "",
+                                is_internal: a.is_internal,
+                                is_pinned: a.is_pinned,
+                                link_group: a.link_group || "",
+                                sort_order: a.sort_order ?? 0,
+                              });
+                            }}
+                            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Hapus"
+                            onClick={() => deleteRow("academic_announcements", a.id)}
+                            className="p-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-[10px] font-mono text-slate-400 px-2">
+                          Hanya baca
+                        </span>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -1841,9 +2066,14 @@ export function AdminDashboard({
                     className="glass-card rounded-2xl p-4 flex items-center justify-between gap-4"
                   >
                     <div>
-                      <span className="text-[11px] font-mono font-bold text-tech-600">
-                        {sc.level} • ({sc.latitude}, {sc.longitude})
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] font-mono font-bold text-tech-600">
+                          {sc.level} • ({sc.latitude}, {sc.longitude})
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-upi-50 text-upi-700 dark:bg-upi-950/70 dark:text-upi-300">
+                          {members.filter((m) => m.ppl_school_id === sc.id).length} Mahasiswa
+                        </span>
+                      </div>
                       <h4 className="font-bold text-slate-900 dark:text-white">
                         {sc.name}
                       </h4>
@@ -2198,7 +2428,7 @@ export function AdminDashboard({
                 placeholder="Judul Momen / Berita (Contoh: Orientasi Mahasiswa PPG)"
                 className={inputCls}
               />
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <select
                   value={newGallery.category}
                   onChange={(e) =>
@@ -2220,6 +2450,21 @@ export function AdminDashboard({
                       {c}
                     </option>
                   ))}
+                </select>
+                <select
+                  value={isSuperadmin ? newGallery.rombel : adminRombel || "A"}
+                  disabled={!isSuperadmin}
+                  onChange={(e) =>
+                    setNewGallery({
+                      ...newGallery,
+                      rombel: e.target.value as GalleryRombel,
+                    })
+                  }
+                  className={`${inputCls} disabled:opacity-70`}
+                >
+                  {isSuperadmin && <option value="Angkatan">Angkatan</option>}
+                  <option value="A">Kelas A</option>
+                  <option value="B">Kelas B</option>
                 </select>
                 <input
                   type="text"
@@ -2320,6 +2565,10 @@ export function AdminDashboard({
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 self-start">
               {gallery.map((g) => {
                 const imgs = getGalleryImages(g);
+                const canManageGallery =
+                  isSuperadmin ||
+                  g.rombel === adminRombel ||
+                  g.created_by === userId;
                 return (
                   <div
                     key={g.id}
@@ -2331,6 +2580,11 @@ export function AdminDashboard({
                         alt={g.title}
                         className="w-full h-36 object-cover bg-slate-900"
                       />
+                      {g.rombel && (
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-upi-600/90 text-white">
+                          {g.rombel === "Angkatan" ? "Angkatan" : `Kelas ${g.rombel}`}
+                        </span>
+                      )}
                       {imgs.length > 1 && (
                         <span className="absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-950/75 text-white">
                           <Layers className="w-3 h-3 text-amber-300" />
@@ -2352,24 +2606,26 @@ export function AdminDashboard({
                           </p>
                         )}
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => startEditGallery(g)}
-                          aria-label="Edit momen"
-                          className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteRow("gallery_items", g.id)}
-                          aria-label="Hapus momen"
-                          className="p-1.5 rounded-lg text-red-500 hover:bg-red-50"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
+                      {canManageGallery && (
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => startEditGallery(g)}
+                            aria-label="Edit momen"
+                            className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteRow("gallery_items", g.id)}
+                            aria-label="Hapus momen"
+                            className="p-1.5 rounded-lg text-red-500 hover:bg-red-50"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -2381,61 +2637,218 @@ export function AdminDashboard({
         {/* ============================================================
             TAB 8: KELOLA ANGGOTA, KARYA & KESAN PESAN
         ============================================================ */}
-        {tab === "members" && (
+        {tab === "members" && (() => {
+          const filteredMembers = scopedMembers.filter((m) => {
+            const matchName =
+              !memberSearch.trim() ||
+              m.full_name.toLowerCase().includes(memberSearch.trim().toLowerCase());
+            const matchRombel =
+              memberRombelFilter === "ALL" || m.rombel === memberRombelFilter;
+            const matchSchool =
+              memberSchoolFilter === "ALL"
+                ? true
+                : memberSchoolFilter === "NONE"
+                ? !m.ppl_school_id
+                : m.ppl_school_id === memberSchoolFilter;
+            return matchName && matchRombel && matchSchool;
+          });
+
+          return (
           <div className="space-y-8">
-            <div>
-              <h3 className="font-extrabold text-base mb-3 flex items-center gap-2">
-                <Users className="w-4 h-4 text-upi-600" /> Daftar Anggota ({members.length})
-              </h3>
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h3 className="font-extrabold text-base flex items-center gap-2">
+                  <Users className="w-4 h-4 text-upi-600" /> Daftar Anggota ({filteredMembers.length}/{scopedMembers.length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => handleExportMembersCsv(filteredMembers)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 self-start"
+                >
+                  <Download className="w-3.5 h-3.5 text-upi-600" />
+                  <span>Ekspor CSV</span>
+                </button>
+              </div>
+
+              {/* Search & Filter Bar */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={memberSearch}
+                    onChange={(e) => setMemberSearch(e.target.value)}
+                    placeholder="Cari nama mahasiswa..."
+                    className={`${inputCls} pl-8`}
+                  />
+                </div>
+                {isSuperadmin && (
+                  <select
+                    value={memberRombelFilter}
+                    onChange={(e) =>
+                      setMemberRombelFilter(e.target.value as "ALL" | Rombel)
+                    }
+                    className={inputCls}
+                  >
+                    <option value="ALL">Semua Kelas</option>
+                    <option value="A">Kelas A</option>
+                    <option value="B">Kelas B</option>
+                  </select>
+                )}
+                <select
+                  value={memberSchoolFilter}
+                  onChange={(e) => setMemberSchoolFilter(e.target.value)}
+                  className={inputCls}
+                >
+                  <option value="ALL">Semua Sekolah PPL</option>
+                  <option value="NONE">Belum Ditetapkan</option>
+                  {schools.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div className="space-y-2">
-                {members.map((m) => (
+                {filteredMembers.map((m) => {
+                  const isEditing = editingMemberId === m.id;
+                  return (
                   <div
                     key={m.id}
                     className="glass-card rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
-                    <div>
-                      <span className="text-[11px] font-mono font-bold text-upi-600">
-                        Kelas {m.rombel} • {m.status.toUpperCase()}
-                      </span>
-                      <h4 className="font-bold text-sm text-slate-900 dark:text-white">
-                        {m.full_name}
-                      </h4>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <select
-                        value={m.ppl_school_id || ""}
-                        onChange={(e) => handleAssignSchool(m.id, e.target.value)}
-                        className="px-2.5 py-1.5 rounded-lg text-xs bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                      >
-                        <option value="">PPL: Belum ditetapkan</option>
-                        {schools.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => deleteRow("members", m.id)}
-                        className="p-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                    {isEditing ? (
+                      <div className="flex-1 grid grid-cols-1 sm:grid-cols-4 gap-2">
+                        <input
+                          type="text"
+                          value={memberEditForm.full_name}
+                          onChange={(e) =>
+                            setMemberEditForm({ ...memberEditForm, full_name: e.target.value })
+                          }
+                          className={`sm:col-span-2 ${inputCls}`}
+                        />
+                        {isSuperadmin && (
+                          <select
+                            value={memberEditForm.rombel}
+                            onChange={(e) =>
+                              setMemberEditForm({
+                                ...memberEditForm,
+                                rombel: e.target.value as Rombel,
+                              })
+                            }
+                            className={inputCls}
+                          >
+                            <option value="A">Kelas A</option>
+                            <option value="B">Kelas B</option>
+                          </select>
+                        )}
+                        <select
+                          value={memberEditForm.status}
+                          onChange={(e) =>
+                            setMemberEditForm({
+                              ...memberEditForm,
+                              status: e.target.value as ModerationStatus,
+                            })
+                          }
+                          className={inputCls}
+                        >
+                          <option value="approved">APPROVED</option>
+                          <option value="pending">PENDING</option>
+                          <option value="rejected">REJECTED</option>
+                        </select>
+                      </div>
+                    ) : (
+                      <div>
+                        <span className="text-[11px] font-mono font-bold text-upi-600">
+                          Kelas {m.rombel} • {m.status.toUpperCase()}
+                        </span>
+                        <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+                          {m.full_name}
+                        </h4>
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {isEditing ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleSaveMemberEdit(m.id)}
+                            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700"
+                          >
+                            Simpan
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingMemberId(null)}
+                            className="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700"
+                          >
+                            Batal
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          {isSuperadmin ? (
+                            <select
+                              value={m.ppl_school_id || ""}
+                              onChange={(e) => handleAssignSchool(m.id, e.target.value)}
+                              className="px-2.5 py-1.5 rounded-lg text-xs bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                            >
+                              <option value="">PPL: Belum ditetapkan</option>
+                              {schools.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                  {s.name}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span className="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                              {schools.find((s) => s.id === m.ppl_school_id)?.name || "PPL: Belum ditetapkan"}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            title="Edit Anggota"
+                            onClick={() => {
+                              setEditingMemberId(m.id);
+                              setMemberEditForm({
+                                full_name: m.full_name,
+                                rombel: m.rombel,
+                                status: m.status,
+                              });
+                            }}
+                            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          {isSuperadmin && (
+                            <button
+                              type="button"
+                              onClick={() => deleteRow("members", m.id)}
+                              className="p-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </>
+                      )}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
             <div>
               <h3 className="font-extrabold text-base mb-3 flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-tech-600" /> Daftar Karya ({works.length})
+                <BookOpen className="w-4 h-4 text-tech-600" /> Daftar Karya ({scopedWorks.length})
               </h3>
-              {works.length === 0 ? (
+              {scopedWorks.length === 0 ? (
                 <p className="text-sm text-slate-500">Belum ada karya yang masuk.</p>
               ) : (
                 <div className="space-y-2">
-                  {works.map((w) => (
+                  {scopedWorks.map((w) => (
                     <div
                       key={w.id}
                       className="glass-card rounded-xl p-4 flex items-center justify-between gap-3"
@@ -2461,13 +2874,15 @@ export function AdminDashboard({
                         >
                           <Star className="w-4 h-4" />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteRow("works", w.id)}
-                          className="p-2 rounded-lg text-red-500 hover:bg-red-50"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {isSuperadmin && (
+                          <button
+                            type="button"
+                            onClick={() => deleteRow("works", w.id)}
+                            className="p-2 rounded-lg text-red-500 hover:bg-red-50"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -2475,36 +2890,168 @@ export function AdminDashboard({
               )}
             </div>
 
-            <div>
-              <h3 className="font-extrabold text-base mb-3 flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-emerald-600" /> Kesan &amp; Pesan (
-                {guestbook.length})
-              </h3>
-              <div className="space-y-2">
-                {guestbook.map((g) => (
-                  <div
-                    key={g.id}
-                    className="glass-card rounded-xl p-4 flex items-center justify-between gap-3"
-                  >
-                    <div>
-                      <span className="text-[11px] font-mono font-bold text-emerald-600">
-                        {g.role} • {g.status.toUpperCase()}
-                      </span>
-                      <h4 className="font-bold text-sm text-slate-900 dark:text-white">
-                        {g.sender_name}
-                      </h4>
-                      <p className="text-xs text-slate-500">{g.message}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => deleteRow("guestbook", g.id)}
-                      className="p-2 rounded-lg text-red-500 hover:bg-red-50"
+            {isSuperadmin && (
+              <div>
+                <h3 className="font-extrabold text-base mb-3 flex items-center gap-2">
+                  <MessageSquare className="w-4 h-4 text-emerald-600" /> Kesan &amp; Pesan (
+                  {guestbook.length})
+                </h3>
+                <div className="space-y-2">
+                  {guestbook.map((g) => (
+                    <div
+                      key={g.id}
+                      className="glass-card rounded-xl p-4 flex items-center justify-between gap-3"
                     >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                      <div>
+                        <span className="text-[11px] font-mono font-bold text-emerald-600">
+                          {g.role} • {g.status.toUpperCase()}
+                        </span>
+                        <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+                          {g.sender_name}
+                        </h4>
+                        <p className="text-xs text-slate-500">{g.message}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => deleteRow("guestbook", g.id)}
+                        className="p-2 rounded-lg text-red-500 hover:bg-red-50"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+          );
+        })()}
+
+        {/* ============================================================
+            TAB 9: TRACKER LOG AKTIVITAS ADMIN (KHUSUS SUPERADMIN)
+        ============================================================ */}
+        {tab === "activity" && isSuperadmin && (
+          <div className="space-y-6">
+            {/* Daftar Admin Terdaftar */}
+            <div className="glass-card rounded-2xl p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-upi-600" />
+                  <span>Akun Admin Terdaftar ({initialAdmins.length})</span>
+                </h3>
+                <span className="text-[11px] font-mono text-slate-500">
+                  Tambah akun baru di Supabase Auth → tabel <code>admin_users</code>
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {initialAdmins.map((adm) => (
+                  <div
+                    key={adm.user_id}
+                    className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 p-3.5 text-xs"
+                  >
+                    <span
+                      className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                        adm.role === "superadmin"
+                          ? "bg-upi-100 text-upi-700 dark:bg-upi-950/70 dark:text-upi-300"
+                          : "bg-tech-100 text-tech-700 dark:bg-tech-950/70 dark:text-tech-300"
+                      }`}
+                    >
+                      {adm.role === "superadmin"
+                        ? "SUPERADMIN"
+                        : `ADMIN KELAS ${adm.rombel || "?"}`}
+                    </span>
+                    <p className="mt-1.5 font-bold text-slate-900 dark:text-white truncate">
+                      {adm.display_name || adm.user_id.slice(0, 12) + "..."}
+                    </p>
+                    <p className="text-[10px] font-mono text-slate-400 truncate mt-0.5">
+                      {adm.user_id}
+                    </p>
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* Riwayat Aktivitas */}
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-tech-600" />
+                  <span>Tracker Aktivitas Admin ({activityLogs.length})</span>
+                </h3>
+                <div className="flex gap-1.5">
+                  {(
+                    [
+                      { id: "all", label: "Semua" },
+                      { id: "class_admin", label: "Admin Kelas" },
+                      { id: "superadmin", label: "Superadmin" },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setLogFilter(f.id)}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                        logFilter === f.id
+                          ? "bg-upi-600 text-white"
+                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {activityLogs.filter((l) => logFilter === "all" || l.actor_role === logFilter).length === 0 ? (
+                <div className="glass-card rounded-2xl p-8 text-center text-sm text-slate-500">
+                  Belum ada aktivitas tercatat. Setiap aksi tambah, edit, hapus, atau moderasi oleh Admin Kelas &amp; Superadmin akan muncul otomatis di sini.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {activityLogs
+                    .filter((l) => logFilter === "all" || l.actor_role === logFilter)
+                    .map((log) => (
+                      <div
+                        key={log.id}
+                        className="glass-card rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                                log.actor_role === "superadmin"
+                                  ? "bg-upi-100 text-upi-700 dark:bg-upi-950/70 dark:text-upi-300"
+                                  : "bg-tech-100 text-tech-700 dark:bg-tech-950/70 dark:text-tech-300"
+                              }`}
+                            >
+                              {log.actor_role === "superadmin"
+                                ? "SUPERADMIN"
+                                : `ADMIN KELAS ${log.actor_rombel || "?"}`}
+                            </span>
+                            <span className="font-mono font-bold uppercase text-slate-500">
+                              {log.action} • {log.target_table}
+                            </span>
+                          </div>
+                          <p className="font-bold text-sm text-slate-900 dark:text-white">
+                            {log.target_label}
+                          </p>
+                          <p className="text-slate-500 dark:text-slate-400">
+                            Oleh <span className="font-mono">{log.actor_email}</span>
+                            {log.details ? ` — ${log.details}` : ""}
+                          </p>
+                        </div>
+                        <span className="shrink-0 font-mono text-[11px] text-slate-400">
+                          {new Date(log.created_at).toLocaleString("id-ID", {
+                            day: "2-digit",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              )}
             </div>
           </div>
         )}

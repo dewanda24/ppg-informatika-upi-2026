@@ -4,29 +4,39 @@ import { AcademicClient } from "@/components/AcademicClient";
 import {
   getAcademicAnnouncements,
   getAcademicSchedules,
-  getTimelineEvents,
+  getApprovedMembers,
+  getPplSchools,
 } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Info Akademik",
   description:
-    "Jadwal kuliah Kelas A & B, tahapan akademik, pengumuman, dan tautan penting PPG Calon Guru Informatika dan PPLG UPI.",
+    "Jadwal kuliah Kelas A & B, tracker tugas LMS, kalender Semester 1, pengumuman, dan tautan penting PPG Calon Guru Informatika dan PPLG UPI.",
 };
 
 export const dynamic = "force-dynamic";
 
-export default async function AcademicPage() {
-  const [schedules, announcements, timeline] = await Promise.all([
-    getAcademicSchedules(),
-    getAcademicAnnouncements(),
-    getTimelineEvents(),
-  ]);
+export default async function AcademicPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const [{ tab }, schedules, announcements, members, schools] =
+    await Promise.all([
+      searchParams,
+      getAcademicSchedules(),
+      getAcademicAnnouncements(),
+      getApprovedMembers(),
+      getPplSchools(),
+    ]);
 
   return (
     <AcademicClient
       schedules={schedules}
       announcements={announcements}
-      timeline={timeline}
+      members={members}
+      schools={schools}
+      initialTab={tab}
     />
   );
 }

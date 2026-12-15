@@ -89,83 +89,115 @@ function getMentorInitials(fullName: string): string {
   return `${words[0][0]}${words[1][0]}`.toUpperCase();
 }
 
-function HeroCountdownWidget({
-  label,
-  targetDate,
+const DAY_ORDER_INDEX: Record<DayOfWeek, number> = {
+  Senin: 1,
+  Selasa: 2,
+  Rabu: 3,
+  Kamis: 4,
+  Jumat: 5,
+  Sabtu: 6,
+};
+
+function HeroNextClassWidget({
+  schedules,
 }: {
-  label: string;
-  targetDate: string | null;
+  schedules: AcademicSchedule[];
 }) {
-  const [timeLeft, setTimeLeft] = useState<{
-    days: number;
-    hours: number;
-    minutes: number;
-    seconds: number;
-  } | null>(null);
+  const [selectedRombel, setSelectedRombel] = useState<Rombel>("A");
+  const [nowInfo, setNowInfo] = useState<{ dayIdx: number; hhmm: string } | null>(
+    null
+  );
 
   useEffect(() => {
-    if (!targetDate) return;
-    const target = new Date(targetDate).getTime();
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    setNowInfo({ dayIdx: now.getDay(), hhmm: `${hh}:${mm}` });
+  }, []);
 
-    const update = () => {
-      const diff = target - Date.now();
-      if (diff <= 0) {
-        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-        return;
+  const nextClass = useMemo(() => {
+    const list = schedules.filter((s) => s.rombel === selectedRombel);
+    if (list.length === 0) return null;
+
+    const currentDay = nowInfo?.dayIdx ?? 1; // 0=Sun..6=Sat
+    const currentTime = nowInfo?.hhmm ?? "00:00";
+
+    const scored = list.map((item) => {
+      const targetDay = DAY_ORDER_INDEX[item.day_of_week] ?? 1;
+      let dayDiff = (targetDay - currentDay + 7) % 7;
+      if (dayDiff === 0 && item.end_time <= currentTime) {
+        dayDiff = 7;
       }
-      setTimeLeft({
-        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-        minutes: Math.floor((diff / (1000 * 60)) % 60),
-        seconds: Math.floor((diff / 1000) % 60),
-      });
-    };
+      return {
+        item,
+        dayDiff,
+        isToday: dayDiff === 0,
+      };
+    });
 
-    update();
-    const timer = setInterval(update, 1000);
-    return () => clearInterval(timer);
-  }, [targetDate]);
+    scored.sort((a, b) => {
+      if (a.dayDiff !== b.dayDiff) return a.dayDiff - b.dayDiff;
+      return a.item.start_time.localeCompare(b.item.start_time);
+    });
 
-  if (!targetDate || !timeLeft) return null;
+    return scored[0];
+  }, [schedules, selectedRombel, nowInfo]);
 
-  const boxes = [
-    { val: timeLeft.days, unit: "Hari" },
-    { val: timeLeft.hours, unit: "Jam" },
-    { val: timeLeft.minutes, unit: "Menit" },
-    { val: timeLeft.seconds, unit: "Detik" },
-  ];
+  if (!nextClass) return null;
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, delay: 0.35 }}
-      className="mt-8 inline-flex flex-col sm:flex-row items-center gap-4 px-5 py-4 rounded-2xl bg-slate-950/80 backdrop-blur-xl border border-white/20 shadow-2xl"
+      className="mt-8 w-full max-w-2xl mx-auto px-5 py-4 rounded-2xl bg-slate-950/80 backdrop-blur-xl border border-white/20 shadow-2xl text-left"
     >
-      <div className="flex items-center gap-2.5 text-left">
-        <div className="w-9 h-9 rounded-xl bg-upi-500/25 border border-upi-400/40 flex items-center justify-center text-upi-200 shrink-0">
-          <Clock className="w-4 h-4" />
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-white/10">
+        <div className="flex items-center gap-2">
+          <Clock className="w-3.5 h-3.5 text-upi-300" />
+          <span className="text-[11px] font-mono uppercase tracking-wider text-slate-200">
+            {nextClass.isToday ? "Agenda Kuliah Hari Ini" : "Agenda Kuliah Terdekat"}
+          </span>
         </div>
-        <div>
-          <p className="text-[11px] font-mono uppercase tracking-wider text-slate-200">
-            Agenda Berikutnya
-          </p>
-          <p className="text-sm font-bold text-white">{label}</p>
+
+        <div className="flex items-center gap-2">
+          <div className="inline-flex p-0.5 rounded-lg bg-white/10">
+            {(["A", "B"] as Rombel[]).map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setSelectedRombel(r)}
+                className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold transition-colors ${
+                  selectedRombel === r
+                    ? "bg-upi-600 text-white"
+                    : "text-slate-300 hover:text-white"
+                }`}
+              >
+                Kelas {r}
+              </button>
+            ))}
+          </div>
+          <Link
+            href="/academic?tab=lms"
+            className="text-[11px] font-bold text-tech-300 hover:text-tech-200 hover:underline"
+          >
+            Tracker LMS →
+          </Link>
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
-        {boxes.map((b) => (
-          <div
-            key={b.unit}
-            className="min-w-[54px] px-2.5 py-1.5 rounded-xl bg-white/15 border border-white/15 text-center"
-          >
-            <span className="block font-mono text-base sm:text-lg font-extrabold text-white tabular-nums">
-              {String(b.val).padStart(2, "0")}
-            </span>
-            <span className="block text-[10px] text-slate-200">{b.unit}</span>
-          </div>
-        ))}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm sm:text-base font-bold text-white truncate">
+            {nextClass.item.course_name}
+          </p>
+          <p className="text-xs text-slate-300 mt-0.5 truncate">
+            {nextClass.item.day_of_week} • {nextClass.item.start_time}–{nextClass.item.end_time} WIB • {nextClass.item.room}
+          </p>
+        </div>
+        <span className="shrink-0 self-start sm:self-center text-[11px] font-mono px-2.5 py-1 rounded-lg bg-white/10 text-slate-200">
+          {nextClass.item.lecturer}
+        </span>
       </div>
     </motion.div>
   );
@@ -455,11 +487,8 @@ export function HomeClient({
             </Link>
           </motion.div>
 
-          {/* Live Countdown Widget */}
-          <HeroCountdownWidget
-            label={settings.countdown_label}
-            targetDate={settings.countdown_target_date}
-          />
+          {/* Next Class Agenda Widget */}
+          <HeroNextClassWidget schedules={schedules} />
         </motion.div>
       </section>
 
@@ -594,7 +623,7 @@ export function HomeClient({
                     <h3 className="mt-3 text-lg font-extrabold text-slate-900 dark:text-white">
                       {item.title}
                     </h3>
-                    <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed whitespace-pre-line text-justify">
                       {item.content}
                     </p>
                   </div>
