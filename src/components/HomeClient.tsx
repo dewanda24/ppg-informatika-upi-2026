@@ -150,24 +150,24 @@ function HeroNextClassWidget({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, delay: 0.35 }}
-      className="mt-8 w-full max-w-2xl mx-auto px-5 py-4 rounded-2xl bg-slate-950/80 backdrop-blur-xl border border-white/20 shadow-2xl text-left"
+      className="mt-6 sm:mt-8 w-full max-w-2xl mx-auto px-4 py-3.5 sm:px-5 sm:py-4 rounded-2xl bg-slate-950/80 backdrop-blur-xl border border-white/20 shadow-2xl text-left"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-white/10">
-        <div className="flex items-center gap-2">
-          <Clock className="w-3.5 h-3.5 text-upi-300" />
-          <span className="text-[11px] font-mono uppercase tracking-wider text-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 mb-2.5 border-b border-white/10">
+        <div className="flex items-center gap-2 min-w-0">
+          <Clock className="w-3.5 h-3.5 text-upi-300 shrink-0" />
+          <span className="text-[11px] font-mono uppercase tracking-wider text-slate-200 truncate">
             {nextClass.isToday ? "Agenda Kuliah Hari Ini" : "Agenda Kuliah Terdekat"}
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between sm:justify-end gap-2.5">
           <div className="inline-flex p-0.5 rounded-lg bg-white/10">
             {(["A", "B"] as Rombel[]).map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => setSelectedRombel(r)}
-                className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold transition-colors ${
+                className={`px-2.5 py-1 sm:py-0.5 rounded-md text-[11px] font-bold transition-colors ${
                   selectedRombel === r
                     ? "bg-upi-600 text-white"
                     : "text-slate-300 hover:text-white"
@@ -179,23 +179,23 @@ function HeroNextClassWidget({
           </div>
           <Link
             href="/academic?tab=lms"
-            className="text-[11px] font-bold text-tech-300 hover:text-tech-200 hover:underline"
+            className="text-[11px] font-bold text-tech-300 hover:text-tech-200 hover:underline whitespace-nowrap"
           >
             Tracker LMS →
           </Link>
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-sm sm:text-base font-bold text-white truncate">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm sm:text-base font-bold text-white leading-snug line-clamp-2 sm:truncate">
             {nextClass.item.course_name}
           </p>
-          <p className="text-xs text-slate-300 mt-0.5 truncate">
+          <p className="text-xs text-slate-300 mt-1 leading-relaxed break-words">
             {nextClass.item.day_of_week} • {nextClass.item.start_time}–{nextClass.item.end_time} WIB • {nextClass.item.room}
           </p>
         </div>
-        <span className="shrink-0 self-start sm:self-center text-[11px] font-mono px-2.5 py-1 rounded-lg bg-white/10 text-slate-200">
+        <span className="shrink-0 self-start sm:self-center max-w-full truncate text-[11px] font-mono px-2.5 py-1 rounded-lg bg-white/10 text-slate-200">
           {nextClass.item.lecturer}
         </span>
       </div>
@@ -380,7 +380,7 @@ export function HomeClient({
       ================================================================ */}
       <section
         ref={heroRef}
-        className="relative min-h-[90vh] flex items-center justify-center pt-24 pb-20 overflow-hidden bg-slate-950"
+        className="relative min-h-[85svh] sm:min-h-[90vh] flex items-center justify-center pt-20 pb-14 sm:pt-24 sm:pb-20 overflow-hidden bg-slate-950"
       >
         {/* Background Class Photo with Parallax */}
         <motion.div
@@ -403,31 +403,31 @@ export function HomeClient({
         <motion.div
           animate={{ x: [0, 25, 0], y: [0, -20, 0] }}
           transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-24 left-10 w-64 h-64 rounded-full bg-upi-500/20 blur-3xl pointer-events-none z-0"
+          className="absolute top-20 left-4 sm:top-24 sm:left-10 w-40 h-40 sm:w-64 sm:h-64 rounded-full bg-upi-500/20 blur-3xl pointer-events-none z-0"
         />
         <motion.div
           animate={{ x: [0, -25, 0], y: [0, 20, 0] }}
           transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute bottom-20 right-10 w-72 h-72 rounded-full bg-tech-500/20 blur-3xl pointer-events-none z-0"
+          className="absolute bottom-16 right-4 sm:bottom-20 sm:right-10 w-44 h-44 sm:w-72 sm:h-72 rounded-full bg-tech-500/20 blur-3xl pointer-events-none z-0"
         />
 
         {/* Hero Centered Content */}
         <motion.div
           style={{ opacity: contentOpacity }}
-          className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center"
+          className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center"
         >
           {/* Active Phase Pill */}
           <motion.div
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-950/75 backdrop-blur-md border border-white/25 text-xs sm:text-sm font-medium text-white shadow-lg mb-6"
+            className="inline-flex items-center gap-2 max-w-full px-3.5 py-1.5 sm:px-4 rounded-full bg-slate-950/75 backdrop-blur-md border border-white/25 text-[11px] sm:text-xs font-medium text-white shadow-lg mb-4 sm:mb-6"
           >
-            <span className="relative flex h-2.5 w-2.5">
+            <span className="relative flex h-2.5 w-2.5 shrink-0">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-upi-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-upi-500" />
             </span>
-            <span className="font-mono text-xs">{settings.current_phase}</span>
+            <span className="font-mono truncate">{settings.current_phase}</span>
           </motion.div>
 
           {/* Cohort Label */}
@@ -435,7 +435,7 @@ export function HomeClient({
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.08 }}
-            className="text-xs sm:text-sm font-mono uppercase tracking-[0.2em] text-upi-200 font-bold drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
+            className="text-[11px] sm:text-sm font-mono uppercase tracking-[0.12em] sm:tracking-[0.2em] leading-relaxed text-upi-200 font-bold drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] px-2"
           >
             {settings.cohort_label} • Kelas&nbsp;A&nbsp;&amp;&nbsp;B
           </motion.p>
@@ -445,10 +445,10 @@ export function HomeClient({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.14 }}
-            className="mt-3 text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-[1.08] drop-shadow-[0_4px_16px_rgba(0,0,0,0.65)]"
+            className="mt-2.5 sm:mt-3 text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-[1.1] drop-shadow-[0_4px_16px_rgba(0,0,0,0.65)]"
           >
             {settings.site_name}
-            <span className="block mt-2 text-xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-upi-200 via-white to-tech-200 bg-clip-text text-transparent">
+            <span className="block mt-1.5 sm:mt-2 text-lg sm:text-2xl md:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-upi-200 via-white to-tech-200 bg-clip-text text-transparent">
               {settings.university}
             </span>
           </motion.h1>
@@ -458,7 +458,7 @@ export function HomeClient({
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.22 }}
-            className="mt-5 text-base sm:text-lg text-slate-100 max-w-2xl mx-auto leading-relaxed drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]"
+            className="mt-3.5 sm:mt-5 text-sm sm:text-base md:text-lg text-slate-100 max-w-2xl mx-auto leading-relaxed drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]"
           >
             {settings.tagline}
           </motion.p>
@@ -468,21 +468,21 @@ export function HomeClient({
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.28 }}
-            className="mt-8 flex flex-wrap items-center justify-center gap-3"
+            className="mt-6 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3 max-w-sm sm:max-w-none mx-auto"
           >
             <Link
               href="/members"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold bg-upi-600 hover:bg-upi-500 text-white shadow-lg shadow-upi-950/50 transition-all hover:-translate-y-0.5"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 rounded-xl text-sm font-bold bg-upi-600 hover:bg-upi-500 text-white shadow-lg shadow-upi-950/50 transition-all hover:-translate-y-0.5"
             >
-              <Users className="w-4 h-4" />
+              <Users className="w-4 h-4 shrink-0" />
               <span>Kenali Anggota Angkatan</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 shrink-0" />
             </Link>
             <Link
               href="/academic"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold bg-slate-950/65 hover:bg-slate-950/85 text-white backdrop-blur-md border border-white/30 shadow-lg transition-all hover:-translate-y-0.5"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 rounded-xl text-sm font-bold bg-slate-950/65 hover:bg-slate-950/85 text-white backdrop-blur-md border border-white/30 shadow-lg transition-all hover:-translate-y-0.5"
             >
-              <Calendar className="w-4 h-4" />
+              <Calendar className="w-4 h-4 shrink-0" />
               <span>Jadwal &amp; Info Akademik</span>
             </Link>
           </motion.div>
