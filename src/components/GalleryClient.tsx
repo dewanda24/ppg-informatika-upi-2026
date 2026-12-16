@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { PageHeader, UpcomingBanner } from "./MotionPrimitives";
 import { getGalleryImages } from "@/lib/gallery";
-import type { GalleryCategory, GalleryItem } from "@/types/database";
+import type { GalleryCategory, GalleryItem, GalleryRombel } from "@/types/database";
 
 const CATEGORIES: ("Semua" | GalleryCategory)[] = [
   "Semua",
@@ -24,15 +24,27 @@ const CATEGORIES: ("Semua" | GalleryCategory)[] = [
   "Proyek Kepemimpinan",
 ];
 
+const ROMBEL_FILTERS: { id: "Semua" | GalleryRombel; label: string }[] = [
+  { id: "Semua", label: "Semua Kelas" },
+  { id: "Angkatan", label: "Angkatan" },
+  { id: "A", label: "Kelas A" },
+  { id: "B", label: "Kelas B" },
+];
+
 export function GalleryClient({ items }: { items: GalleryItem[] }) {
   const [category, setCategory] = useState<"Semua" | GalleryCategory>("Semua");
+  const [rombelFilter, setRombelFilter] = useState<"Semua" | GalleryRombel>("Semua");
   const [lightbox, setLightbox] = useState<GalleryItem | null>(null);
   const [photoIndex, setPhotoIndex] = useState(0);
 
   const filtered = useMemo(() => {
-    if (category === "Semua") return items;
-    return items.filter((item) => item.category === category);
-  }, [items, category]);
+    return items.filter((item) => {
+      const matchCat = category === "Semua" || item.category === category;
+      const itemRombel = item.rombel || "Angkatan";
+      const matchRombel = rombelFilter === "Semua" || itemRombel === rombelFilter;
+      return matchCat && matchRombel;
+    });
+  }, [items, category, rombelFilter]);
 
   const openMoment = (item: GalleryItem) => {
     setLightbox(item);
@@ -112,28 +124,47 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Category Filter */}
-        <div className="flex flex-wrap gap-2 mb-8">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategory(cat)}
-              className={`relative px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors ${
-                category === cat
-                  ? "text-white"
-                  : "bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800"
-              }`}
-            >
-              {category === cat && (
-                <motion.span
-                  layoutId="gallery-cat-pill"
-                  transition={{ type: "spring", stiffness: 360, damping: 30 }}
-                  className="absolute inset-0 rounded-xl bg-upi-600 shadow-sm"
-                />
-              )}
-              <span className="relative z-10">{cat}</span>
-            </button>
-          ))}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+          <div className="flex flex-wrap gap-2">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={`relative px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors ${
+                  category === cat
+                    ? "text-white"
+                    : "bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800"
+                }`}
+              >
+                {category === cat && (
+                  <motion.span
+                    layoutId="gallery-cat-pill"
+                    transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                    className="absolute inset-0 rounded-xl bg-upi-600 shadow-sm"
+                  />
+                )}
+                <span className="relative z-10">{cat}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 self-start">
+            {ROMBEL_FILTERS.map((rf) => (
+              <button
+                key={rf.id}
+                type="button"
+                onClick={() => setRombelFilter(rf.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                  rombelFilter === rf.id
+                    ? "bg-tech-600 text-white shadow-sm"
+                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                {rf.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {filtered.length === 0 ? (
@@ -198,6 +229,11 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                           alt={item.title}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
+                        {item.rombel && (
+                          <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-upi-600/90 text-white backdrop-blur-md shadow-sm">
+                            {item.rombel === "Angkatan" ? "Angkatan" : `Kelas ${item.rombel}`}
+                          </span>
+                        )}
                         {isAlbum && (
                           <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-slate-950/75 text-white backdrop-blur-md border border-white/15 shadow-sm">
                             <Layers className="w-3.5 h-3.5 text-amber-300" />

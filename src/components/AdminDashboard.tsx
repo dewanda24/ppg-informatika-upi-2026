@@ -154,6 +154,7 @@ export function AdminDashboard({
     name: "",
     level: "SMK" as SchoolLevel,
     address: "",
+    dpl_name: "",
     latitude: "-6.9034",
     longitude: "107.6186",
   });
@@ -478,6 +479,7 @@ export function AdminDashboard({
       name: schoolForm.name.trim(),
       level: schoolForm.level,
       address: schoolForm.address.trim(),
+      dpl_name: schoolForm.dpl_name.trim(),
       latitude: parseFloat(schoolForm.latitude),
       longitude: parseFloat(schoolForm.longitude),
       photo_url: null,
@@ -515,6 +517,7 @@ export function AdminDashboard({
       name: "",
       level: "SMK",
       address: "",
+      dpl_name: "",
       latitude: "-6.9034",
       longitude: "107.6186",
     });
@@ -1962,6 +1965,7 @@ export function AdminDashboard({
                         name: "",
                         level: "SMK",
                         address: "",
+                        dpl_name: "",
                         latitude: "-6.9034",
                         longitude: "107.6186",
                       });
@@ -2045,6 +2049,18 @@ export function AdminDashboard({
                   />
                 </div>
               </div>
+              <div>
+                <label className={labelCls}>Dosen Pembimbing Lapangan (DPL)</label>
+                <input
+                  type="text"
+                  value={schoolForm.dpl_name}
+                  onChange={(e) =>
+                    setSchoolForm({ ...schoolForm, dpl_name: e.target.value })
+                  }
+                  placeholder="Contoh: Dr. Eki Nugraha, M.Kom"
+                  className={inputCls}
+                />
+              </div>
               <button
                 type="submit"
                 className="w-full py-2.5 rounded-xl text-sm font-bold bg-upi-600 text-white hover:bg-upi-700"
@@ -2078,6 +2094,11 @@ export function AdminDashboard({
                         {sc.name}
                       </h4>
                       <p className="text-xs text-slate-500">{sc.address}</p>
+                      {sc.dpl_name && (
+                        <p className="text-[11px] font-medium text-tech-600 dark:text-tech-400 mt-0.5">
+                          DPL: {sc.dpl_name}
+                        </p>
+                      )}
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <button
@@ -2089,6 +2110,7 @@ export function AdminDashboard({
                             name: sc.name,
                             level: sc.level,
                             address: sc.address,
+                            dpl_name: sc.dpl_name || "",
                             latitude: String(sc.latitude),
                             longitude: String(sc.longitude),
                           });

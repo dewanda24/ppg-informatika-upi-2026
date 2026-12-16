@@ -67,6 +67,7 @@ export interface PplSchool {
   latitude: number;
   longitude: number;
   photo_url: string | null;
+  dpl_name?: string | null;
   created_at?: string;
 }
 

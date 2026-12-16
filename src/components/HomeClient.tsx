@@ -29,6 +29,8 @@ import {
   StaggerItem,
 } from "./MotionPrimitives";
 import { InstitutionalLogos } from "./InstitutionalLogos";
+import { WEEK_RANGES, toIsoDate } from "./AcademicCalendarWidget";
+import { usePreferredRombel } from "@/lib/rombel-pref";
 import type {
   AcademicAnnouncement,
   AcademicSchedule,
@@ -103,7 +105,7 @@ function HeroNextClassWidget({
 }: {
   schedules: AcademicSchedule[];
 }) {
-  const [selectedRombel, setSelectedRombel] = useState<Rombel>("A");
+  const [selectedRombel, setSelectedRombel] = usePreferredRombel("A");
   const [nowInfo, setNowInfo] = useState<{ dayIdx: number; hhmm: string } | null>(
     null
   );
@@ -204,7 +206,7 @@ function HeroNextClassWidget({
 }
 
 function TodayScheduleWidget({ schedules }: { schedules: AcademicSchedule[] }) {
-  const [selectedKelas, setSelectedKelas] = useState<Rombel>("A");
+  const [selectedKelas, setSelectedKelas] = usePreferredRombel("A");
   const [todayName, setTodayName] = useState<DayOfWeek | "Minggu">("Senin");
 
   useEffect(() => {
@@ -373,6 +375,16 @@ export function HomeClient({
   const dosenList = mentors.filter((m) => m.role === "Dosen UPI").slice(0, 3);
   const previewTimeline = timeline.slice(0, 4);
 
+  const [livePhaseLabel, setLivePhaseLabel] = useState(settings.current_phase);
+  useEffect(() => {
+    const now = new Date();
+    const iso = toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
+    const activeWeek = WEEK_RANGES.find((w) => iso >= w.start && iso <= w.end);
+    if (activeWeek) {
+      setLivePhaseLabel(`Semester 1 • Pekan ${activeWeek.week} (${activeWeek.summary})`);
+    }
+  }, []);
+
   return (
     <div className="overflow-x-hidden">
       {/* ================================================================
@@ -427,7 +439,7 @@ export function HomeClient({
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-upi-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-upi-500" />
             </span>
-            <span className="font-mono truncate">{settings.current_phase}</span>
+            <span className="font-mono truncate">{livePhaseLabel}</span>
           </motion.div>
 
           {/* Cohort Label */}

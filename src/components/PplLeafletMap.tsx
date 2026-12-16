@@ -84,16 +84,26 @@ export default function PplLeafletMap({
               </div>`
             : `<div style="margin-top:6px;font-size:11px;color:#64748b;font-style:italic;">Belum ada mahasiswa tertaut.</div>`;
 
+        const dplHtml = school.dpl_name
+          ? `<div style="font-size:11px;font-weight:600;color:#0f766e;margin-top:4px;">DPL: ${school.dpl_name}</div>`
+          : "";
+        const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${school.latitude},${school.longitude}`;
+        const routeHtml = `<div style="margin-top:8px;padding-top:6px;border-top:1px solid #e2e8f0;">
+          <a href="${mapsUrl}" target="_blank" rel="noreferrer" style="font-size:11px;font-weight:700;color:#c81e3a;text-decoration:none;">Buka Rute Google Maps →</a>
+        </div>`;
+
         const marker = L.marker([school.latitude, school.longitude], {
           icon: schoolIcon,
         })
           .addTo(map)
           .bindPopup(
-            `<div style="min-width:220px;padding:4px 2px;">
+            `<div style="min-width:225px;padding:4px 2px;">
               <div style="font-size:10px;font-weight:700;color:#4f46e5;text-transform:uppercase;">Sekolah Mitra • ${school.level}</div>
               <div style="font-weight:800;font-size:14px;color:#0f172a;margin-top:2px;">${school.name}</div>
               <div style="font-size:12px;color:#475569;margin-top:2px;">${school.address}</div>
+              ${dplHtml}
               ${membersHtml}
+              ${routeHtml}
             </div>`
           );
 

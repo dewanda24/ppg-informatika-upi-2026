@@ -1,25 +1,18 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { MapPin, School, Users, Compass, GraduationCap, Navigation } from "lucide-react";
-
-const SCHOOL_DPL_MAP: Record<string, string> = {
-  "sma n 15 bandung": "Dr. Eki Nugraha, M.Kom",
-  "smp n 12 bandung": "Dr. Eki Nugraha, M.Kom",
-  "sma n 2 bandung": "Dr. Enjang Ali Nurdin, M.Kom",
-  "smp n 30 bandung": "Dr. Enjang Ali Nurdin, M.Kom",
-  "smp n 2 bandung": "Dr. Jajang Kusnendar, MT",
-  "sma n 24 bandung": "Dr. Jajang Kusnendar, MT",
-  "sma n 8 bandung": "Drs. Eka Fitrajaya, MT",
-  "smp n 34 bandung": "Drs. Eka Fitrajaya, MT",
-  "sma n 12 bandung": "Dr. Harsa Wara Prabawa, M.Pd",
-  "smp n 31 bandung": "Dr. Harsa Wara Prabawa, M.Pd",
-  "sma n 1 bandung": "Dr. Wahyudin, MT",
-  "smp n 15 bandung": "Dr. Wahyudin, MT",
-};
+import {
+  MapPin,
+  School,
+  Users,
+  Compass,
+  GraduationCap,
+  Navigation,
+  Search,
+} from "lucide-react";
 import { FadeIn, PageHeader, UpcomingBanner } from "./MotionPrimitives";
-import type { Member, PplSchool } from "@/types/database";
+import type { Member, PplSchool, SchoolLevel } from "@/types/database";
 
 const PplLeafletMap = dynamic(() => import("./PplLeafletMap"), {
   ssr: false,
@@ -38,6 +31,8 @@ export function PplMapClient({
   members: Member[];
 }) {
   const [focusedSchoolId, setFocusedSchoolId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [levelFilter, setLevelFilter] = useState<"ALL" | SchoolLevel>("ALL");
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
   const handleFocusSchool = (schoolId: string) => {
@@ -48,6 +43,21 @@ export function PplMapClient({
     });
   };
 
+  const filteredSchools = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return schools.filter((school) => {
+      if (levelFilter !== "ALL" && school.level !== levelFilter) return false;
+      if (!q) return true;
+      const assigned = members.filter((m) => m.ppl_school_id === school.id);
+      return (
+        school.name.toLowerCase().includes(q) ||
+        school.address.toLowerCase().includes(q) ||
+        (school.dpl_name || "").toLowerCase().includes(q) ||
+        assigned.some((m) => m.full_name.toLowerCase().includes(q))
+      );
+    });
+  }, [schools, members, searchQuery, levelFilter]);
+
   return (
     <div>
       <PageHeader
@@ -57,7 +67,6 @@ export function PplMapClient({
       />
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-        {/* Awal Semester Upcoming Notice */}
         {schools.length === 0 && (
           <UpcomingBanner
             stageLabel="Menuju Fase PPL 1 (Semester 1)"
@@ -94,83 +103,122 @@ export function PplMapClient({
           </div>
         </FadeIn>
 
-        {/* School Cards List (when populated) */}
+        {/* School Cards List with Search & Level Filter */}
         {schools.length > 0 && (
-          <div>
-            <h2 className="text-xl font-extrabold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
-              <School className="w-5 h-5 text-tech-600" />
-              <span>Daftar Sekolah Mitra ({schools.length})</span>
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {schools.map((school) => {
-                const assigned = members.filter(
-                  (m) => m.ppl_school_id === school.id
-                );
-                const isFocused = focusedSchoolId === school.id;
-                const dpl = SCHOOL_DPL_MAP[school.name.toLowerCase()];
-                const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${school.latitude},${school.longitude}`;
-                return (
-                  <div
-                    key={school.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => handleFocusSchool(school.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        handleFocusSchool(school.id);
-                      }
-                    }}
-                    className={`cursor-pointer text-left glass-card rounded-2xl p-5 flex flex-col justify-between gap-3 transition-all hover:shadow-md ${
-                      isFocused
-                        ? "ring-2 ring-upi-500 border-upi-400"
-                        : "hover:border-tech-300 dark:hover:border-tech-700"
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-tech-50 text-tech-700 dark:bg-tech-950/70 dark:text-tech-300">
-                          {school.level}
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
-                          <Users className="w-3.5 h-3.5" />
-                          {assigned.length} Mahasiswa
-                        </span>
-                      </div>
-                      <h3 className="mt-2.5 font-bold text-base text-slate-900 dark:text-white">
-                        {school.name}
-                      </h3>
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 flex items-start gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-upi-500" />
-                        <span>{school.address}</span>
-                      </p>
-                      {dpl && (
-                        <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                          <GraduationCap className="w-3.5 h-3.5 shrink-0 text-tech-600 dark:text-tech-400" />
-                          <span className="truncate">DPL: {dpl}</span>
-                        </p>
-                      )}
-                    </div>
+          <div className="space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <h2 className="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                <School className="w-5 h-5 text-tech-600" />
+                <span>
+                  Daftar Sekolah Mitra ({filteredSchools.length}/{schools.length})
+                </span>
+              </h2>
 
-                    <div className="pt-2.5 border-t border-slate-200/70 dark:border-slate-800/70 flex items-center justify-between text-xs">
-                      <span className="text-slate-400 font-mono text-[11px]">
-                        Klik untuk fokus peta
-                      </span>
-                      <a
-                        href={mapsUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 font-bold text-upi-600 dark:text-upi-400 hover:underline"
-                      >
-                        <Navigation className="w-3 h-3" />
-                        <span>Rute Maps</span>
-                      </a>
-                    </div>
-                  </div>
-                );
-              })}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Cari sekolah, mahasiswa, DPL..."
+                    className="w-full sm:w-64 pl-8 pr-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-upi-500"
+                  />
+                </div>
+                <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 self-start">
+                  {(["ALL", "SMA", "SMP"] as const).map((lv) => (
+                    <button
+                      key={lv}
+                      type="button"
+                      onClick={() => setLevelFilter(lv)}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                        levelFilter === lv
+                          ? "bg-upi-600 text-white shadow-sm"
+                          : "text-slate-600 dark:text-slate-300"
+                      }`}
+                    >
+                      {lv === "ALL" ? "Semua" : lv}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
+
+            {filteredSchools.length === 0 ? (
+              <div className="glass-card rounded-2xl p-8 text-center text-sm text-slate-500">
+                Tidak ada sekolah atau mahasiswa yang cocok dengan pencarian &ldquo;{searchQuery}&rdquo;.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredSchools.map((school) => {
+                  const assigned = members.filter(
+                    (m) => m.ppl_school_id === school.id
+                  );
+                  const isFocused = focusedSchoolId === school.id;
+                  const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${school.latitude},${school.longitude}`;
+                  return (
+                    <div
+                      key={school.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handleFocusSchool(school.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleFocusSchool(school.id);
+                        }
+                      }}
+                      className={`cursor-pointer text-left glass-card rounded-2xl p-5 flex flex-col justify-between gap-3 transition-all hover:shadow-md ${
+                        isFocused
+                          ? "ring-2 ring-upi-500 border-upi-400"
+                          : "hover:border-tech-300 dark:hover:border-tech-700"
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-tech-50 text-tech-700 dark:bg-tech-950/70 dark:text-tech-300">
+                            {school.level}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
+                            <Users className="w-3.5 h-3.5" />
+                            {assigned.length} Mahasiswa
+                          </span>
+                        </div>
+                        <h3 className="mt-2.5 font-bold text-base text-slate-900 dark:text-white">
+                          {school.name}
+                        </h3>
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 flex items-start gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-upi-500" />
+                          <span>{school.address}</span>
+                        </p>
+                        {school.dpl_name && (
+                          <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                            <GraduationCap className="w-3.5 h-3.5 shrink-0 text-tech-600 dark:text-tech-400" />
+                            <span className="truncate">DPL: {school.dpl_name}</span>
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="pt-2.5 border-t border-slate-200/70 dark:border-slate-800/70 flex items-center justify-between text-xs">
+                        <span className="text-slate-400 font-mono text-[11px]">
+                          Klik untuk fokus peta
+                        </span>
+                        <a
+                          href={mapsUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 font-bold text-upi-600 dark:text-upi-400 hover:underline"
+                        >
+                          <Navigation className="w-3 h-3" />
+                          <span>Rute Maps</span>
+                        </a>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </section>

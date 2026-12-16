@@ -31,6 +31,7 @@ import {
 } from "./AcademicCalendarWidget";
 import { ClassSpinnerTool } from "./ClassSpinnerTool";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { usePreferredRombel } from "@/lib/rombel-pref";
 import type {
   AcademicAnnouncement,
   AcademicSchedule,
@@ -72,7 +73,7 @@ export function AcademicClient({
   const [activeTab, setActiveTab] = useState<AcademicTab>(() =>
     resolveTab(initialTab)
   );
-  const [selectedRombel, setSelectedRombel] = useState<Rombel>("A");
+  const [selectedRombel, setSelectedRombel] = usePreferredRombel("A");
   const [showOlderAnnouncements, setShowOlderAnnouncements] = useState(false);
 
   const [unlocked, setUnlocked] = useState(false);
