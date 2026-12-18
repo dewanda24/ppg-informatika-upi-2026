@@ -404,6 +404,18 @@ export const MOCK_ANNOUNCEMENTS: AcademicAnnouncement[] = [
     sort_order: 21,
   },
   {
+    id: "an-3b",
+    title: "Diklat Pendidikan Inklusif Tingkat Dasar (LMS)",
+    content: "Diklat pendukung PPG G2 UPI (09 Des 2026 – 16 Apr 2027)",
+    category: "Tautan Penting",
+    url: "https://lms-lti.guru.kemendikdasmen.go.id/diklat-diikuti/36099",
+    is_internal: false,
+    is_pinned: false,
+    published_at: "2026-12-18T12:00:00+07:00",
+    link_group: "LMS & Kegiatan PPL",
+    sort_order: 23,
+  },
+  {
     id: "an-4",
     title: "SPOT UPI (Sistem Pembelajaran Online Terpadu)",
     content: "Portal pembelajaran daring resmi Universitas Pendidikan Indonesia.",

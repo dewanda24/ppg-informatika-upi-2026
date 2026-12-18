@@ -10,9 +10,11 @@ import {
   FileText,
   Copy,
   Check,
+  Calendar,
 } from "lucide-react";
+import { usePreferredRombel } from "@/lib/rombel-pref";
 
-type TaskPeriod = "uts" | "uas" | "asinkron";
+type TaskPeriod = "uts" | "uas" | "pendukung";
 
 interface LmsTaskItem {
   id: string;
@@ -20,10 +22,13 @@ interface LmsTaskItem {
   period: TaskPeriod;
 }
 
-interface LmsCourse {
+export interface LmsCourse {
   code: string;
   name: string;
-  isAsync?: boolean;
+  isSupport?: boolean;
+  periodRange?: string;
+  lmsUrlA?: string;
+  lmsUrlShared?: string;
   items: LmsTaskItem[];
 }
 
@@ -50,6 +55,8 @@ export const LMS_COURSES: LmsCourse[] = [
   {
     code: "PPDP",
     name: "Pemahaman tentang Peserta Didik dan Pembelajaran",
+    periodRange: "26 Nov 2026 – 23 Apr 2027",
+    lmsUrlA: "https://lms.guru.kemendikdasmen.go.id/courses/121520",
     items: [
       ...makeTopicTasks("PPDP", "uts", [
         { topic: 1, count: 3 },
@@ -64,6 +71,8 @@ export const LMS_COURSES: LmsCourse[] = [
   {
     code: "FPPN",
     name: "Filosofi Pendidikan dan Pendidikan Nilai",
+    periodRange: "26 Nov 2026 – 23 Apr 2027",
+    lmsUrlA: "https://lms.guru.kemendikdasmen.go.id/courses/121518",
     items: [
       ...makeTopicTasks("FPPN", "uts", [
         { topic: 1, count: 2 },
@@ -78,6 +87,8 @@ export const LMS_COURSES: LmsCourse[] = [
   {
     code: "PMA",
     name: "Pembelajaran Mendalam dan Asesmen (Dasar)",
+    periodRange: "26 Nov 2026 – 23 Apr 2027",
+    lmsUrlA: "https://lms.guru.kemendikdasmen.go.id/courses/121352",
     items: [
       ...makeTopicTasks("PMA", "uts", [
         { topic: 1, count: 2 },
@@ -92,6 +103,8 @@ export const LMS_COURSES: LmsCourse[] = [
   {
     code: "PPB",
     name: "Pola Pikir Bertumbuh (Growth Mindset)",
+    periodRange: "26 Nov 2026 – 23 Apr 2027",
+    lmsUrlA: "https://lms.guru.kemendikdasmen.go.id/courses/121519",
     items: [
       ...makeTopicTasks("PPB", "uts", [
         { topic: 1, count: 3, prefix: "LK" },
@@ -106,6 +119,8 @@ export const LMS_COURSES: LmsCourse[] = [
   {
     code: "PPK",
     name: "Perencanaan dan Perancangan Kurikulum",
+    periodRange: "26 Nov 2026 – 23 Apr 2027",
+    lmsUrlA: "https://lms.guru.kemendikdasmen.go.id/courses/124093",
     items: [
       ...makeTopicTasks("PPK", "uts", [
         { topic: 1, count: 3 },
@@ -121,32 +136,53 @@ export const LMS_COURSES: LmsCourse[] = [
   {
     code: "LKM",
     name: "Literasi Kesehatan Mental",
-    isAsync: true,
+    isSupport: true,
+    periodRange: "26 Nov 2026 – 23 Apr 2027",
+    lmsUrlA: "https://lms.guru.kemendikdasmen.go.id/courses/121354",
     items: [
-      { id: "LKM-1", label: "LK 1.1", period: "asinkron" },
-      { id: "LKM-2", label: "LK 1.2", period: "asinkron" },
-      { id: "LKM-3", label: "LK 1.3", period: "asinkron" },
-      { id: "LKM-tes", label: "Tes Akhir", period: "asinkron" },
+      { id: "LKM-1", label: "LK 1.1", period: "pendukung" },
+      { id: "LKM-2", label: "LK 1.2", period: "pendukung" },
+      { id: "LKM-3", label: "LK 1.3", period: "pendukung" },
+      { id: "LKM-tes", label: "Tes Akhir", period: "pendukung" },
     ],
   },
   {
     code: "PPKPT",
     name: "Pencegahan & Penanganan Kekerasan di PT",
-    isAsync: true,
+    isSupport: true,
+    periodRange: "26 Nov 2026 – 23 Apr 2027",
+    lmsUrlA: "https://lms.guru.kemendikdasmen.go.id/courses/121356",
     items: Array.from({ length: 9 }, (_, idx) => ({
       id: `PPKPT-m${idx + 1}`,
       label: `Latihan Modul ${idx + 1}`,
-      period: "asinkron" as const,
+      period: "pendukung" as const,
     })),
+  },
+  {
+    code: "INKLUSIF",
+    name: "Pendidikan Inklusif Tingkat Dasar",
+    isSupport: true,
+    periodRange: "09 Des 2026 – 16 Apr 2027",
+    lmsUrlShared: "https://lms-lti.guru.kemendikdasmen.go.id/diklat-diikuti/36099",
+    items: [
+      {
+        id: "INKLUSIF-selesai",
+        label: "Selesaikan Diklat & Evaluasi",
+        period: "pendukung",
+      },
+    ],
   },
 ];
 
 export const LMS_STORAGE_KEY = "syntax26_lms_task_progress_v1";
 const NAME_STORAGE_KEY = "syntax26_lms_filename_prefs_v1";
+export const RUANG_GTK_URL = "https://guru.kemendikdasmen.go.id/";
+const MATRIKULASI_URL_A = "https://lms-lti.guru.kemendikdasmen.go.id/diklat-diikuti/35715";
 
-type FilterTab = "all" | "uts" | "uas" | "asinkron";
+type FilterTab = "all" | "uts" | "uas" | "pendukung";
 
 export function LmsTaskTracker() {
+  const [preferredRombel] = usePreferredRombel("A");
   const [checkedMap, setCheckedMap] = useState<Record<string, boolean>>({});
   const [hydrated, setHydrated] = useState(false);
   const [filter, setFilter] = useState<FilterTab>("all");
@@ -260,7 +296,7 @@ export function LmsTaskTracker() {
               Tracker Tugas &amp; LK LMS
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-              Klik mata kuliah untuk membuka daftar centang. Tersimpan otomatis di browser Anda.
+              5 MK Inti (tatap muka + LMS) &amp; 3 MK Pendukung (asinkron LMS). Progres tersimpan otomatis di browser.
             </p>
           </div>
 
@@ -278,7 +314,7 @@ export function LmsTaskTracker() {
               <span>Format Nama File</span>
             </button>
             <a
-              href="https://guru.kemendikdasmen.go.id/"
+              href={RUANG_GTK_URL}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-upi-600 hover:bg-upi-700 text-white transition-colors"
@@ -386,10 +422,10 @@ export function LmsTaskTracker() {
         <div className="flex flex-wrap gap-1.5 pt-1">
           {(
             [
-              { id: "all", label: "Semua" },
+              { id: "all", label: "Semua (8)" },
               { id: "uts", label: "Sebelum UTS" },
               { id: "uas", label: "Sebelum UAS" },
-              { id: "asinkron", label: "MK Asinkron" },
+              { id: "pendukung", label: "MK Pendukung (3)" },
             ] as { id: FilterTab; label: string }[]
           ).map((tab) => (
             <button
@@ -427,13 +463,18 @@ export function LmsTaskTracker() {
                 className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-mono font-bold text-upi-600 dark:text-upi-400">
                       {course.code}
                     </span>
-                    {course.isAsync && (
-                      <span className="text-[10px] font-mono text-amber-700 dark:text-amber-400">
-                        • Asinkron
+                    {course.isSupport && (
+                      <span className="text-[10px] font-mono text-teal-700 dark:text-teal-400">
+                        • MK Pendukung (Asinkron)
+                      </span>
+                    )}
+                    {course.periodRange && (
+                      <span className="hidden md:inline-flex items-center gap-1 text-[10px] font-mono text-slate-400">
+                        • {course.periodRange}
                       </span>
                     )}
                   </div>
@@ -468,8 +509,33 @@ export function LmsTaskTracker() {
               </button>
 
               {isOpen && (
-                <div className="px-5 pb-5 pt-2 border-t border-slate-200/70 dark:border-slate-800/70 space-y-4">
-                  {(["uts", "uas", "asinkron"] as TaskPeriod[]).map((period) => {
+                <div className="px-5 pb-5 pt-3 border-t border-slate-200/70 dark:border-slate-800/70 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                      <span>{course.periodRange || "Semester 1 (2026/2027)"}</span>
+                    </span>
+                    {(() => {
+                      const directUrl = course.lmsUrlShared
+                        ? course.lmsUrlShared
+                        : preferredRombel === "A" && course.lmsUrlA
+                        ? course.lmsUrlA
+                        : RUANG_GTK_URL;
+                      return (
+                        <a
+                          href={directUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold bg-upi-50 hover:bg-upi-100 text-upi-700 dark:bg-upi-950/60 dark:hover:bg-upi-900/60 dark:text-upi-300 border border-upi-200/70 dark:border-upi-800/60 transition-colors"
+                        >
+                          <span>Buka LMS</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      );
+                    })()}
+                  </div>
+
+                  {(["uts", "uas", "pendukung"] as TaskPeriod[]).map((period) => {
                     const periodItems = course.filteredItems.filter(
                       (it) => it.period === period
                     );
@@ -480,11 +546,11 @@ export function LmsTaskTracker() {
                         ? "Sebelum UTS"
                         : period === "uas"
                         ? "Sebelum UAS"
-                        : "Mandiri / Asinkron";
+                        : "MK Pendukung (Asinkron)";
 
                     return (
                       <div key={period}>
-                        {!course.isAsync && (
+                        {!course.isSupport && (
                           <p className="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                             {periodLabel} ({periodItems.filter((i) => checkedMap[i.id]).length}/{periodItems.length})
                           </p>
@@ -521,6 +587,33 @@ export function LmsTaskTracker() {
             </div>
           );
         })}
+      </div>
+
+      {/* Arsip Ringkas Diklat Pra-Perkuliahan */}
+      <div className="glass-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-slate-200/70 dark:border-slate-800/70">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+            <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold">
+              PRA-PERKULIAHAN • SELESAI
+            </span>
+            <span className="text-slate-500 dark:text-slate-400">22 Nov – 06 Des 2026</span>
+          </div>
+          <p className="mt-1 font-bold text-sm text-slate-900 dark:text-white">
+            Matrikulasi Umum PPG Calon Guru Gelombang 2 (UPI)
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Diklat pengantar sebelum orientasi; tidak dihitung dalam progres tugas aktif Semester 1.
+          </p>
+        </div>
+        <a
+          href={preferredRombel === "A" ? MATRIKULASI_URL_A : RUANG_GTK_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+        >
+          <span>Arsip LMS</span>
+          <ExternalLink className="w-3.5 h-3.5" />
+        </a>
       </div>
     </div>
   );
