@@ -180,10 +180,10 @@ function HeroNextClassWidget({
             ))}
           </div>
           <Link
-            href="/academic?tab=lms"
+            href="/academic"
             className="text-[11px] font-bold text-tech-300 hover:text-tech-200 hover:underline whitespace-nowrap"
           >
-            Tracker LMS →
+            Info Akademik →
           </Link>
         </div>
       </div>

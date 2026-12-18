@@ -15,29 +15,23 @@ import {
   Unlock,
   ArrowRight,
   BookOpen,
-  BookCheck,
   FolderLock,
   Loader2,
-  Shuffle,
   ChevronDown,
 } from "lucide-react";
 import { FadeIn, PageHeader } from "./MotionPrimitives";
 import { GroupedQuickLinks } from "./ImportantLinksDirectory";
-import { LmsTaskTracker, LMS_COURSES, RUANG_GTK_URL } from "./LmsTaskTracker";
 import {
   AcademicCalendarWidget,
   WEEK_RANGES,
   toIsoDate,
 } from "./AcademicCalendarWidget";
-import { ClassSpinnerTool } from "./ClassSpinnerTool";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { usePreferredRombel } from "@/lib/rombel-pref";
 import type {
   AcademicAnnouncement,
   AcademicSchedule,
   DayOfWeek,
-  Member,
-  PplSchool,
   Rombel,
 } from "@/types/database";
 
@@ -50,24 +44,49 @@ const DAYS_ORDER: DayOfWeek[] = [
   "Sabtu",
 ];
 
-type AcademicTab = "jadwal" | "lms" | "kalender" | "spinner";
+const RUANG_GTK_URL = "https://guru.kemendikdasmen.go.id/";
+
+const SUPPORT_COURSES: {
+  code: string;
+  name: string;
+  periodRange: string;
+  lmsUrlA?: string;
+  lmsUrlShared?: string;
+}[] = [
+  {
+    code: "LKM",
+    name: "Literasi Kesehatan Mental",
+    periodRange: "26 Nov 2026 – 23 Apr 2027",
+    lmsUrlA: "https://lms.guru.kemendikdasmen.go.id/courses/121354",
+  },
+  {
+    code: "PPKPT",
+    name: "Pencegahan & Penanganan Kekerasan di PT",
+    periodRange: "26 Nov 2026 – 23 Apr 2027",
+    lmsUrlA: "https://lms.guru.kemendikdasmen.go.id/courses/121356",
+  },
+  {
+    code: "INKLUSIF",
+    name: "Pendidikan Inklusif Tingkat Dasar",
+    periodRange: "09 Des 2026 – 16 Apr 2027",
+    lmsUrlShared: "https://lms-lti.guru.kemendikdasmen.go.id/diklat-diikuti/36099",
+  },
+];
+
+type AcademicTab = "jadwal" | "kalender";
 
 function resolveTab(raw?: string): AcademicTab {
-  if (raw === "lms" || raw === "kalender" || raw === "spinner") return raw;
+  if (raw === "kalender") return raw;
   return "jadwal";
 }
 
 export function AcademicClient({
   schedules,
   announcements,
-  members,
-  schools,
   initialTab,
 }: {
   schedules: AcademicSchedule[];
   announcements: AcademicAnnouncement[];
-  members: Member[];
-  schools: PplSchool[];
   initialTab?: string;
 }) {
   const [activeTab, setActiveTab] = useState<AcademicTab>(() =>
@@ -199,9 +218,7 @@ export function AcademicClient({
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
     { id: "jadwal", label: "Jadwal & Info", icon: Calendar },
-    { id: "lms", label: "Tugas LMS", icon: BookCheck },
     { id: "kalender", label: "Kalender", icon: CalendarDays },
-    { id: "spinner", label: "Spinner Kelas", icon: Shuffle },
   ];
 
   return (
@@ -209,7 +226,7 @@ export function AcademicClient({
       <PageHeader
         badge={activeWeekLabel}
         title="Info Akademik & Jadwal Kuliah"
-        description="Pusat rujukan jadwal mingguan, tracker tugas LMS, kalender Semester 1, pengumuman, dan utilitas kelas PPG UPI."
+        description="Pusat rujukan jadwal mingguan, kalender Semester 1, dan pengumuman PPG UPI."
       />
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
@@ -358,18 +375,19 @@ export function AcademicClient({
                       Selain 5 mata kuliah inti di atas, terdapat 3 mata kuliah pendukung yang dikerjakan mandiri melalui LMS Ruang GTK.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("lms")}
+                  <a
+                    href={RUANG_GTK_URL}
+                    target="_blank"
+                    rel="noreferrer"
                     className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white transition-colors self-start sm:self-center"
                   >
-                    <span>Pantau di Tracker LMS</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                    <span>Portal Ruang GTK</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                  {LMS_COURSES.filter((c) => c.isSupport).map((course) => {
+                  {SUPPORT_COURSES.map((course) => {
                     const directUrl = course.lmsUrlShared
                       ? course.lmsUrlShared
                       : selectedRombel === "A" && course.lmsUrlA
@@ -385,9 +403,6 @@ export function AcademicClient({
                           <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
                             <span className="font-bold text-teal-700 dark:text-teal-400">
                               {course.code}
-                            </span>
-                            <span className="text-slate-400">
-                              {course.items.length} item
                             </span>
                           </div>
                           <h4 className="mt-1 font-bold text-sm text-slate-900 dark:text-white leading-snug">
@@ -405,7 +420,9 @@ export function AcademicClient({
                           rel="noreferrer"
                           className="inline-flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 dark:bg-slate-800 dark:hover:bg-teal-950/60 dark:text-slate-200 dark:hover:text-teal-300 transition-colors"
                         >
-                          <span>Buka LMS</span>
+                          <span>
+                            {directUrl === RUANG_GTK_URL ? "Buka Ruang GTK" : "Buka LMS"}
+                          </span>
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       </div>
@@ -572,21 +589,9 @@ export function AcademicClient({
         )}
 
         {/* ============================================================
-            TAB 2: TUGAS LMS
-        ============================================================ */}
-        {activeTab === "lms" && <LmsTaskTracker />}
-
-        {/* ============================================================
-            TAB 3: KALENDER SEMESTER 1
+            TAB 2: KALENDER SEMESTER 1
         ============================================================ */}
         {activeTab === "kalender" && <AcademicCalendarWidget />}
-
-        {/* ============================================================
-            TAB 4: SPINNER KELAS
-        ============================================================ */}
-        {activeTab === "spinner" && (
-          <ClassSpinnerTool members={members} schools={schools} />
-        )}
       </section>
     </div>
   );
