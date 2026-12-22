@@ -19,6 +19,8 @@ import {
   User,
   Layers,
   Newspaper,
+  Puzzle,
+  Download,
 } from "lucide-react";
 import { getGalleryImages } from "@/lib/gallery";
 import {
@@ -596,6 +598,62 @@ export function HomeClient({
             </div>
           </FadeIn>
         </div>
+      </section>
+
+      {/* ================================================================
+          3.5 BANNER EKSTENSI CHROME — PETA TUGAS LMS
+      ================================================================ */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
+        <FadeIn>
+          <div className="relative overflow-hidden rounded-3xl border border-upi-200/80 dark:border-upi-800/60 bg-gradient-to-br from-upi-50/80 via-white to-tech-50/70 dark:from-upi-950/40 dark:via-slate-900 dark:to-tech-950/35 p-6 sm:p-8 shadow-sm">
+            <div className="absolute -top-20 -right-20 w-56 h-56 rounded-full bg-upi-500/10 blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-20 -left-20 w-56 h-56 rounded-full bg-tech-500/10 blur-3xl pointer-events-none" />
+
+            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div className="flex items-start gap-4 max-w-2xl">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-upi-600 to-tech-600 text-white flex items-center justify-center shrink-0 shadow-md">
+                  <Puzzle className="w-6 h-6" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-upi-100 text-upi-800 dark:bg-upi-950/80 dark:text-upi-300 border border-upi-200/70 dark:border-upi-800/60">
+                      Ekstensi Baru · v1.0.0 Beta
+                    </span>
+                    <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                      Gratis · Chrome/Edge Desktop
+                    </span>
+                  </div>
+                  <h2 className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug">
+                    Peta Tugas LMS — Ruang GTK Study Copilot
+                  </h2>
+                  <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Lacak semua deadline LMS, lihat keterkaitan materi/PDF dengan
+                    LK, hingga download massal per topik dalam satu dashboard lokal
+                    di browser.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+                <a
+                  href="/downloads/Peta-Tugas-LMS-v1.0.0-beta.zip"
+                  download="Peta-Tugas-LMS-v1.0.0-beta.zip"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-upi-600 hover:bg-upi-700 text-white shadow-sm transition-colors"
+                >
+                  <Download className="w-4 h-4 shrink-0" />
+                  <span>Download (~627 KB)</span>
+                </a>
+                <Link
+                  href="/peta-tugas-lms"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-white hover:bg-slate-50 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-white border border-slate-200 dark:border-slate-700 transition-colors"
+                >
+                  <span>Panduan &amp; Fitur</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </FadeIn>
       </section>
 
       {/* ================================================================

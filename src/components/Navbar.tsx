@@ -22,6 +22,7 @@ import {
   Clock,
   Image as ImageIcon,
   MessageSquareHeart,
+  Puzzle,
 } from "lucide-react";
 import { useTheme } from "./ThemeProvider";
 
@@ -74,13 +75,22 @@ const PERJALANAN_MENU: SubItem[] = [
   },
 ];
 
+const TOOLS_MENU: SubItem[] = [
+  {
+    href: "/peta-tugas-lms",
+    label: "Peta Tugas LMS",
+    desc: "Ekstensi Chrome/Edge untuk LMS Ruang GTK",
+    icon: Puzzle,
+  },
+];
+
 export function Navbar({ siteName = "SYNTAX '26" }: { siteName?: string }) {
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [openDropdown, setOpenDropdown] = useState<"angkatan" | "perjalanan" | null>(
-    null
-  );
+  const [openDropdown, setOpenDropdown] = useState<
+    "angkatan" | "perjalanan" | "tools" | null
+  >(null);
   const navRef = useRef<HTMLDivElement>(null);
 
   const { scrollYProgress } = useScroll();
@@ -121,6 +131,7 @@ export function Navbar({ siteName = "SYNTAX '26" }: { siteName?: string }) {
 
   const isAngkatanActive = ANGKATAN_MENU.some((i) => pathname?.startsWith(i.href));
   const isPerjalananActive = PERJALANAN_MENU.some((i) => pathname?.startsWith(i.href));
+  const isToolsActive = TOOLS_MENU.some((i) => pathname?.startsWith(i.href));
 
   return (
     <>
@@ -312,6 +323,79 @@ export function Navbar({ siteName = "SYNTAX '26" }: { siteName?: string }) {
                 </AnimatePresence>
               </div>
 
+              {/* Dropdown: Tools (siap menampung tools angkatan berikutnya) */}
+              <div
+                className="relative"
+                onMouseEnter={() => setOpenDropdown("tools")}
+                onMouseLeave={() => setOpenDropdown(null)}
+              >
+                <button
+                  type="button"
+                  aria-expanded={openDropdown === "tools"}
+                  aria-haspopup="menu"
+                  onClick={() =>
+                    setOpenDropdown((v) => (v === "tools" ? null : "tools"))
+                  }
+                  className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                    isToolsActive
+                      ? "text-upi-700 bg-upi-50 dark:text-upi-300 dark:bg-upi-950/60"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-900"
+                  }`}
+                >
+                  <span>Tools</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform ${
+                      openDropdown === "tools" ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                <AnimatePresence>
+                  {openDropdown === "tools" && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                      transition={{ duration: 0.16 }}
+                      className="absolute left-0 top-full pt-2 w-72"
+                    >
+                      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-2 space-y-1">
+                        {TOOLS_MENU.map((item) => {
+                          const Icon = item.icon;
+                          const active = pathname?.startsWith(item.href);
+                          return (
+                            <Link
+                              key={item.href}
+                              href={item.href}
+                              className={`flex items-start gap-3 p-2.5 rounded-xl transition-colors ${
+                                active
+                                  ? "bg-upi-50 dark:bg-upi-950/60"
+                                  : "hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                              }`}
+                            >
+                              <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                                <Icon className="w-4 h-4" />
+                              </div>
+                              <div>
+                                <p className="text-sm font-bold text-slate-900 dark:text-white">
+                                  {item.label}
+                                </p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                  {item.desc}
+                                </p>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                        <p className="px-2.5 pt-2 pb-1 text-[11px] font-mono text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800">
+                          Tools angkatan lainnya akan menyusul di sini.
+                        </p>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
               <Link
                 href="/works"
                 className={`relative px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
@@ -466,6 +550,32 @@ export function Navbar({ siteName = "SYNTAX '26" }: { siteName?: string }) {
                           className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/70"
                         >
                           <Icon className="w-4 h-4 text-tech-600 shrink-0" />
+                          <div>
+                            <p className="text-sm font-bold text-slate-900 dark:text-white">
+                              {item.label}
+                            </p>
+                            <p className="text-xs text-slate-500">{item.desc}</p>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                    Tools &amp; Utilitas
+                  </p>
+                  <div className="space-y-1.5">
+                    {TOOLS_MENU.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                        >
+                          <Icon className="w-4 h-4 text-emerald-600 shrink-0" />
                           <div>
                             <p className="text-sm font-bold text-slate-900 dark:text-white">
                               {item.label}

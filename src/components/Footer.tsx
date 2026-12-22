@@ -74,6 +74,14 @@ export function Footer({ settings }: { settings: SiteSettings }) {
                   Karya &amp; Proyek Kepemimpinan
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/peta-tugas-lms"
+                  className="hover:text-upi-600 dark:hover:text-upi-400"
+                >
+                  Peta Tugas LMS (Ekstensi)
+                </Link>
+              </li>
             </ul>
           </div>
 
