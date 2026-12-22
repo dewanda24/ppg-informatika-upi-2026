@@ -35,7 +35,7 @@ import { FadeIn, StaggerContainer, StaggerItem } from "./MotionPrimitives";
 
 const DOWNLOAD_URL = "/downloads/Peta-Tugas-LMS-v1.0.0-beta.zip";
 const FILE_NAME = "Peta-Tugas-LMS-v1.0.0-beta.zip";
-const FILE_SIZE = "~627 KB";
+const FILE_SIZE = "~629 KB";
 
 type GuideTab = "pasang" | "pakai";
 

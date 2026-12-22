@@ -641,7 +641,7 @@ export function HomeClient({
                   className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-upi-600 hover:bg-upi-700 text-white shadow-sm transition-colors"
                 >
                   <Download className="w-4 h-4 shrink-0" />
-                  <span>Download (~627 KB)</span>
+                  <span>Download (~629 KB)</span>
                 </a>
                 <Link
                   href="/peta-tugas-lms"
