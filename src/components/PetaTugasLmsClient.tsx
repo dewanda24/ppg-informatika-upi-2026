@@ -32,10 +32,11 @@ import {
   ToggleRight,
 } from "lucide-react";
 import { FadeIn, StaggerContainer, StaggerItem } from "./MotionPrimitives";
+import { PETA_TUGAS_LMS_DOWNLOAD } from "@/lib/downloads";
 
-const DOWNLOAD_URL = "/downloads/Peta-Tugas-LMS-v1.0.0-beta.zip";
-const FILE_NAME = "Peta-Tugas-LMS-v1.0.0-beta.zip";
-const FILE_SIZE = "~629 KB";
+const DOWNLOAD_URL = PETA_TUGAS_LMS_DOWNLOAD.url;
+const FILE_NAME = PETA_TUGAS_LMS_DOWNLOAD.fileName;
+const FILE_SIZE = PETA_TUGAS_LMS_DOWNLOAD.sizeLabel;
 
 type GuideTab = "pasang" | "pakai";
 

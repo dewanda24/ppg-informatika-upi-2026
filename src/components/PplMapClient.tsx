@@ -33,7 +33,19 @@ export function PplMapClient({
   const [focusedSchoolId, setFocusedSchoolId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [levelFilter, setLevelFilter] = useState<"ALL" | SchoolLevel>("ALL");
+  const [dplFilter, setDplFilter] = useState<string>("ALL");
   const mapContainerRef = useRef<HTMLDivElement>(null);
+
+  const dplOptions = useMemo(() => {
+    const names = Array.from(
+      new Set(
+        schools
+          .map((s) => s.dpl_name?.trim())
+          .filter((name): name is string => Boolean(name))
+      )
+    );
+    return names.sort((a, b) => a.localeCompare(b, "id"));
+  }, [schools]);
 
   const handleFocusSchool = (schoolId: string) => {
     setFocusedSchoolId(schoolId);
@@ -47,6 +59,9 @@ export function PplMapClient({
     const q = searchQuery.trim().toLowerCase();
     return schools.filter((school) => {
       if (levelFilter !== "ALL" && school.level !== levelFilter) return false;
+      if (dplFilter !== "ALL" && (school.dpl_name || "").trim() !== dplFilter) {
+        return false;
+      }
       if (!q) return true;
       const assigned = members.filter((m) => m.ppl_school_id === school.id);
       return (
@@ -56,7 +71,7 @@ export function PplMapClient({
         assigned.some((m) => m.full_name.toLowerCase().includes(q))
       );
     });
-  }, [schools, members, searchQuery, levelFilter]);
+  }, [schools, members, searchQuery, levelFilter, dplFilter]);
 
   return (
     <div>
@@ -90,13 +105,17 @@ export function PplMapClient({
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded bg-tech-600 inline-block" />
-                  Sekolah Mitra PPL ({schools.length})
+                  Sekolah Mitra PPL (
+                  {filteredSchools.length === schools.length
+                    ? schools.length
+                    : `${filteredSchools.length}/${schools.length}`}
+                  )
                 </span>
               </div>
             </div>
 
             <PplLeafletMap
-              schools={schools}
+              schools={filteredSchools}
               members={members}
               focusedSchoolId={focusedSchoolId}
             />
@@ -143,6 +162,40 @@ export function PplMapClient({
                 </div>
               </div>
             </div>
+
+            {dplOptions.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400 mr-1">
+                  <GraduationCap className="w-3.5 h-3.5 text-tech-600 dark:text-tech-400" />
+                  Filter DPL:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDplFilter("ALL")}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                    dplFilter === "ALL"
+                      ? "bg-tech-600 text-white shadow-sm"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  Semua DPL
+                </button>
+                {dplOptions.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => setDplFilter(name)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                      dplFilter === name
+                        ? "bg-tech-600 text-white shadow-sm"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                    }`}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {filteredSchools.length === 0 ? (
               <div className="glass-card rounded-2xl p-8 text-center text-sm text-slate-500">

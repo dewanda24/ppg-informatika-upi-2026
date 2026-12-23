@@ -10,7 +10,6 @@ import {
   Users,
   BookOpen,
   Sparkles,
-  Megaphone,
   Award,
   CheckCircle2,
   Clock,
@@ -31,8 +30,11 @@ import {
   StaggerItem,
 } from "./MotionPrimitives";
 import { InstitutionalLogos } from "./InstitutionalLogos";
+import { AnnouncementCard } from "./AnnouncementCard";
 import { WEEK_RANGES, toIsoDate } from "./AcademicCalendarWidget";
 import { usePreferredRombel } from "@/lib/rombel-pref";
+import { getAnnouncementScheduleState } from "@/lib/announcements";
+import { PETA_TUGAS_LMS_DOWNLOAD } from "@/lib/downloads";
 import type {
   AcademicAnnouncement,
   AcademicSchedule,
@@ -58,19 +60,6 @@ interface HomeClientProps {
   mentors: Mentor[];
   gallery: GalleryItem[];
 }
-
-const MARQUEE_ITEMS = [
-  "PPG CALON GURU INFORMATIKA & PPLG",
-  "UNIVERSITAS PENDIDIKAN INDONESIA",
-  "ANGKATAN SYNTAX '26",
-  "BUMI SILIWANGI",
-  "RPL & WEB DEVELOPMENT",
-  "TKJ & JARINGAN",
-  "AI & DATA SCIENCE",
-  "UI/UX & MEDIA PEMBELAJARAN",
-  "KURIKULUM MERDEKA",
-  "GELOMBANG 2 • 2026/2027",
-];
 
 const JS_DAY_TO_INDO: Record<number, DayOfWeek | "Minggu"> = {
   0: "Minggu",
@@ -108,16 +97,32 @@ function HeroNextClassWidget({
   schedules: AcademicSchedule[];
 }) {
   const [selectedRombel, setSelectedRombel] = usePreferredRombel("A");
-  const [nowInfo, setNowInfo] = useState<{ dayIdx: number; hhmm: string } | null>(
-    null
-  );
+  const [showCampusAnyway, setShowCampusAnyway] = useState(false);
+  const [nowInfo, setNowInfo] = useState<{
+    dayIdx: number;
+    hhmm: string;
+    iso: string;
+  } | null>(null);
 
   useEffect(() => {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, "0");
     const mm = String(now.getMinutes()).padStart(2, "0");
-    setNowInfo({ dayIdx: now.getDay(), hhmm: `${hh}:${mm}` });
+    setNowInfo({
+      dayIdx: now.getDay(),
+      hhmm: `${hh}:${mm}`,
+      iso: toIsoDate(now.getFullYear(), now.getMonth(), now.getDate()),
+    });
   }, []);
+
+  const activePplWeek = useMemo(() => {
+    if (!nowInfo) return null;
+    const found = WEEK_RANGES.find(
+      (w) => nowInfo.iso >= w.start && nowInfo.iso <= w.end
+    );
+    if (!found || !/PPL/i.test(found.summary)) return null;
+    return found;
+  }, [nowInfo]);
 
   const nextClass = useMemo(() => {
     const list = schedules.filter((s) => s.rombel === selectedRombel);
@@ -146,6 +151,53 @@ function HeroNextClassWidget({
 
     return scored[0];
   }, [schedules, selectedRombel, nowInfo]);
+
+  if (!nextClass && !activePplWeek) return null;
+
+  if (activePplWeek && !showCampusAnyway) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, delay: 0.35 }}
+        className="mt-6 sm:mt-8 w-full max-w-2xl mx-auto px-4 py-3.5 sm:px-5 sm:py-4 rounded-2xl bg-slate-950/80 backdrop-blur-xl border border-amber-400/35 shadow-2xl text-left"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-white/10">
+          <div className="flex items-center gap-2 min-w-0">
+            <MapPin className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+            <span className="text-[11px] font-mono uppercase tracking-wider text-amber-200 truncate">
+              Mode PPL Aktif • Pekan {activePplWeek.week}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowCampusAnyway(true)}
+            className="self-start sm:self-auto text-[11px] font-bold text-slate-300 hover:text-white underline-offset-2 hover:underline whitespace-nowrap"
+          >
+            Lihat jadwal kampus →
+          </button>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm sm:text-base font-bold text-white leading-snug">
+              {activePplWeek.summary}
+            </p>
+            <p className="text-xs text-slate-300 mt-1">
+              Periode pekan ini: {activePplWeek.start} s.d. {activePplWeek.end}
+            </p>
+          </div>
+          <Link
+            href="/ppl-map"
+            className="shrink-0 self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 transition-colors"
+          >
+            <MapPin className="w-3.5 h-3.5" />
+            <span>Peta Sekolah PPL</span>
+          </Link>
+        </div>
+      </motion.div>
+    );
+  }
 
   if (!nextClass) return null;
 
@@ -371,21 +423,55 @@ export function HomeClient({
   const featuredWorks = works.filter(
     (w) => w.is_featured || w.category === "Proyek Kepemimpinan"
   );
-  const latestAnnouncements = announcements
-    .filter((a) => a.category === "Pengumuman")
-    .slice(0, 2);
   const dosenList = mentors.filter((m) => m.role === "Dosen UPI").slice(0, 3);
   const previewTimeline = timeline.slice(0, 4);
 
-  const [livePhaseLabel, setLivePhaseLabel] = useState(settings.current_phase);
+  const marqueeItems = useMemo(
+    () => [
+      settings.site_name.toUpperCase(),
+      "PPG CALON GURU INFORMATIKA DAN PPLG",
+      settings.university.toUpperCase(),
+      `${members.length} MAHASISWA • KELAS A & B`,
+      `${schools.length} SEKOLAH MITRA PPL`,
+      "GELOMBANG 2 • 2026/2027",
+      "BUMI SILIWANGI, BANDUNG",
+    ],
+    [settings.site_name, settings.university, members.length, schools.length]
+  );
+
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  const [livePhaseLabel, setLivePhaseLabel] = useState(
+    settings.current_phase.trim()
+  );
   useEffect(() => {
     const now = new Date();
-    const iso = toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
-    const activeWeek = WEEK_RANGES.find((w) => iso >= w.start && iso <= w.end);
-    if (activeWeek) {
-      setLivePhaseLabel(`Semester 1 • Pekan ${activeWeek.week} (${activeWeek.summary})`);
+    setNowMs(now.getTime());
+    if (!settings.current_phase.trim()) {
+      const iso = toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
+      const activeWeek = WEEK_RANGES.find((w) => iso >= w.start && iso <= w.end);
+      if (activeWeek) {
+        setLivePhaseLabel(
+          `Semester 1 • Pekan ${activeWeek.week} (${activeWeek.summary})`
+        );
+      }
+    } else {
+      setLivePhaseLabel(settings.current_phase.trim());
     }
-  }, []);
+  }, [settings.current_phase]);
+
+  const latestAnnouncements = useMemo(
+    () =>
+      announcements
+        .filter((a) => {
+          if (a.category !== "Pengumuman" || a.is_internal) return false;
+          if (nowMs !== null) {
+            return getAnnouncementScheduleState(a, nowMs) === "active";
+          }
+          return true;
+        })
+        .slice(0, 2),
+    [announcements, nowMs]
+  );
 
   return (
     <div className="overflow-x-hidden">
@@ -511,7 +597,7 @@ export function HomeClient({
       ================================================================ */}
       <div className="bg-upi-700 dark:bg-upi-950 text-white py-3 overflow-hidden border-y border-upi-800">
         <div className="animate-marquee flex items-center gap-8 text-xs font-mono font-bold tracking-widest uppercase">
-          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
+          {[...marqueeItems, ...marqueeItems].map((item, idx) => (
             <span key={idx} className="inline-flex items-center gap-8 whitespace-nowrap">
               <span>{item}</span>
               <span className="w-1.5 h-1.5 rounded-full bg-amber-300" />
@@ -636,12 +722,12 @@ export function HomeClient({
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
                 <a
-                  href="/downloads/Peta-Tugas-LMS-v1.0.0-beta.zip"
-                  download="Peta-Tugas-LMS-v1.0.0-beta.zip"
+                  href={PETA_TUGAS_LMS_DOWNLOAD.url}
+                  download={PETA_TUGAS_LMS_DOWNLOAD.fileName}
                   className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-upi-600 hover:bg-upi-700 text-white shadow-sm transition-colors"
                 >
                   <Download className="w-4 h-4 shrink-0" />
-                  <span>Download (~629 KB)</span>
+                  <span>Download ({PETA_TUGAS_LMS_DOWNLOAD.sizeLabel})</span>
                 </a>
                 <Link
                   href="/peta-tugas-lms"
@@ -684,31 +770,7 @@ export function HomeClient({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {latestAnnouncements.map((item, idx) => (
               <FadeIn key={item.id} delay={idx * 0.08}>
-                <div className="bento-card p-6 h-full flex flex-col justify-between hover:border-upi-300 dark:hover:border-upi-700">
-                  <div>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-upi-50 text-upi-700 dark:bg-upi-950/70 dark:text-upi-300">
-                      <Megaphone className="w-3 h-3" />
-                      {item.is_pinned ? "Disematkan" : "Pengumuman"}
-                    </span>
-                    <h3 className="mt-3 text-lg font-extrabold text-slate-900 dark:text-white">
-                      {item.title}
-                    </h3>
-                    <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed whitespace-pre-line text-justify">
-                      {item.content}
-                    </p>
-                  </div>
-                  {item.url && (
-                    <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
-                      <Link
-                        href={item.url}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-upi-600 dark:text-upi-400 hover:underline"
-                      >
-                        <span>Selengkapnya</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
-                  )}
-                </div>
+                <AnnouncementCard item={item} variant="bento" />
               </FadeIn>
             ))}
           </div>
@@ -981,7 +1043,7 @@ export function HomeClient({
                   Terima Kasih kepada Dosen UPI &amp; Guru Pamong
                 </h2>
                 <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
-                  Perjalanan mahasiswa PPG Calon Guru Informatika &amp; PPLG menjadi guru profesional
+                  Perjalanan mahasiswa PPG Calon Guru Informatika dan PPLG menjadi guru profesional
                   tidak lepas dari bimbingan Bapak/Ibu Dosen di Bumi Siliwangi serta para
                   Guru Pamong di sekolah mitra.
                 </p>

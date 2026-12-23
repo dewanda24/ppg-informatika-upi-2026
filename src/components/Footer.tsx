@@ -13,6 +13,11 @@ export function Footer({ settings }: { settings: SiteSettings }) {
     return null;
   }
 
+  const footerNote =
+    settings.footer_note === undefined || settings.footer_note === null
+      ? "Portal Angkatan Mahasiswa — Inisiatif Mahasiswa PPG Calon Guru Informatika dan PPLG UPI"
+      : settings.footer_note.trim();
+
   return (
     <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 pb-20 md:pb-0">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -40,11 +45,9 @@ export function Footer({ settings }: { settings: SiteSettings }) {
               <MapPin className="w-3.5 h-3.5 shrink-0" />
               <span>{settings.university}</span>
             </p>
-            {(settings.footer_note ??
-              "Portal Angkatan Mahasiswa — Inisiatif Mahasiswa PPG Calon Guru Informatika dan PPLG UPI") && (
+            {footerNote && (
               <p className="mt-3 text-[11px] text-slate-500 dark:text-slate-400 max-w-md leading-relaxed border-l-2 border-slate-200 dark:border-slate-700 pl-2.5">
-                {settings.footer_note ||
-                  "Portal Angkatan Mahasiswa — Inisiatif Mahasiswa PPG Calon Guru Informatika dan PPLG UPI"}
+                {footerNote}
               </p>
             )}
           </div>

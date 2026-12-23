@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import Link from "next/link";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Calendar,
@@ -9,25 +8,28 @@ import {
   Clock,
   MapPin,
   User,
-  Megaphone,
   ExternalLink,
   Lock,
   Unlock,
-  ArrowRight,
   BookOpen,
   FolderLock,
   Loader2,
   ChevronDown,
+  Download,
 } from "lucide-react";
 import { FadeIn, PageHeader } from "./MotionPrimitives";
 import { GroupedQuickLinks } from "./ImportantLinksDirectory";
+import { AnnouncementCard } from "./AnnouncementCard";
 import {
   AcademicCalendarWidget,
+  SEMESTER_MILESTONES,
   WEEK_RANGES,
   toIsoDate,
 } from "./AcademicCalendarWidget";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { usePreferredRombel } from "@/lib/rombel-pref";
+import { getAnnouncementScheduleState } from "@/lib/announcements";
+import { buildSemesterScheduleIcs, downloadIcsFile } from "@/lib/ics";
 import type {
   AcademicAnnouncement,
   AcademicSchedule,
@@ -94,6 +96,11 @@ export function AcademicClient({
   );
   const [selectedRombel, setSelectedRombel] = usePreferredRombel("A");
   const [showOlderAnnouncements, setShowOlderAnnouncements] = useState(false);
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    setNowMs(Date.now());
+  }, []);
 
   const [unlocked, setUnlocked] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
@@ -118,11 +125,29 @@ export function AcademicClient({
     items: rombelSchedules.filter((s) => s.day_of_week === day),
   })).filter((g) => g.items.length > 0);
 
-  const infoList = announcements.filter(
-    (a) => a.category === "Pengumuman" && !a.is_internal
+  const infoList = useMemo(
+    () =>
+      announcements.filter((a) => a.category === "Pengumuman" && !a.is_internal),
+    [announcements]
   );
-  const primaryAnnouncements = infoList.slice(0, 3);
-  const archivedAnnouncements = infoList.slice(3);
+  const { primaryAnnouncements, archivedAnnouncements } = useMemo(() => {
+    const active: AcademicAnnouncement[] = [];
+    const expired: AcademicAnnouncement[] = [];
+    for (const item of infoList) {
+      if (
+        nowMs !== null &&
+        getAnnouncementScheduleState(item, nowMs) === "expired"
+      ) {
+        expired.push(item);
+      } else {
+        active.push(item);
+      }
+    }
+    return {
+      primaryAnnouncements: active.slice(0, 3),
+      archivedAnnouncements: [...active.slice(3), ...expired],
+    };
+  }, [infoList, nowMs]);
 
   const publicQuickLinks = announcements.filter(
     (a) => a.category === "Tautan Penting" && !a.is_internal
@@ -166,51 +191,14 @@ export function AcademicClient({
     }
   };
 
-  const renderAnnouncementCard = (info: AcademicAnnouncement) => {
-    const cleanUrl = info.url?.trim() || "";
-    const showLink = cleanUrl.length > 0 && cleanUrl !== "/academic";
-    const isExternal = /^https?:\/\//i.test(cleanUrl);
-
-    return (
-      <div
-        key={info.id}
-        className="glass-card rounded-2xl p-5 hover:border-upi-300 dark:hover:border-upi-700 transition-colors"
-      >
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-upi-50 text-upi-700 dark:bg-upi-950/60 dark:text-upi-300">
-            <Megaphone className="w-3 h-3" />
-            {info.is_pinned ? "Penting" : "Pengumuman"}
-          </span>
-        </div>
-        <h3 className="font-bold text-slate-900 dark:text-white">
-          {info.title}
-        </h3>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed whitespace-pre-line text-justify">
-          {info.content}
-        </p>
-        {showLink &&
-          (isExternal ? (
-            <a
-              href={cleanUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-upi-600 dark:text-upi-400 hover:underline"
-            >
-              <span>Selengkapnya</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          ) : (
-            <Link
-              href={cleanUrl}
-              className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-upi-600 dark:text-upi-400 hover:underline"
-            >
-              <span>Selengkapnya</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          ))}
-      </div>
-    );
-  };
+  const renderAnnouncementCard = (info: AcademicAnnouncement) => (
+    <AnnouncementCard
+      key={info.id}
+      item={info}
+      variant="glass"
+      hideSelfHref="/academic"
+    />
+  );
 
   const tabs: {
     id: AcademicTab;
@@ -230,7 +218,7 @@ export function AcademicClient({
       />
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
-        {/* Clean 4-Tab Navigation */}
+        {/* Tab Navigation */}
         <div className="flex justify-center">
           <div className="inline-flex flex-wrap justify-center gap-1 p-1.5 rounded-2xl bg-slate-200/75 dark:bg-slate-800/80">
             {tabs.map((tab) => {
@@ -279,28 +267,51 @@ export function AcademicClient({
                   </h2>
                 </div>
 
-                <div className="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800/80 self-start">
-                  {(["A", "B"] as Rombel[]).map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => setSelectedRombel(r)}
-                      className={`relative px-5 py-2 rounded-lg text-sm font-bold transition-colors ${
-                        selectedRombel === r
-                          ? "text-white"
-                          : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-                      }`}
-                    >
-                      {selectedRombel === r && (
-                        <motion.span
-                          layoutId="academic-rombel-pill"
-                          transition={{ type: "spring", stiffness: 360, damping: 30 }}
-                          className="absolute inset-0 rounded-lg bg-upi-600 shadow-sm -z-0"
-                        />
-                      )}
-                      <span className="relative z-10">Kelas {r}</span>
-                    </button>
-                  ))}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800/80">
+                    {(["A", "B"] as Rombel[]).map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => setSelectedRombel(r)}
+                        className={`relative px-5 py-2 rounded-lg text-sm font-bold transition-colors ${
+                          selectedRombel === r
+                            ? "text-white"
+                            : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                        }`}
+                      >
+                        {selectedRombel === r && (
+                          <motion.span
+                            layoutId="academic-rombel-pill"
+                            transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                            className="absolute inset-0 rounded-lg bg-upi-600 shadow-sm -z-0"
+                          />
+                        )}
+                        <span className="relative z-10">Kelas {r}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={rombelSchedules.length === 0}
+                    onClick={() => {
+                      const ics = buildSemesterScheduleIcs({
+                        schedules: rombelSchedules,
+                        rombel: selectedRombel,
+                        milestones: SEMESTER_MILESTONES,
+                      });
+                      downloadIcsFile(
+                        `SYNTAX26-Jadwal-Kelas-${selectedRombel}-Sem1.ics`,
+                        ics
+                      );
+                    }}
+                    title={`Impor jadwal Kelas ${selectedRombel} & agenda semester ke Google/Apple Calendar`}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-upi-400 hover:text-upi-600 dark:hover:text-upi-400 disabled:opacity-40 transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Ekspor .ics</span>
+                  </button>
                 </div>
               </div>
 
@@ -501,7 +512,7 @@ export function AcademicClient({
                       <FolderLock className="w-4 h-4 text-amber-600" />
                       <span>Drive Dokumentasi &amp; Arsip Internal Kelas</span>
                     </div>
-                    <p className="mt-1.5 text-xs text-amber-800/90 dark:text-amber-300/80 leading-relaxed text-justify">
+                    <p className="mt-1.5 text-xs text-amber-800/90 dark:text-amber-300/80 leading-relaxed text-left">
                       Tautan Google Drive kelas disembunyikan dari publik demi menjaga privasi
                       materi &amp; dokumentasi. Masukkan <strong>Kode Akses Angkatan</strong>{" "}
                       untuk membukanya.
@@ -576,10 +587,9 @@ export function AcademicClient({
                     </div>
 
                     <div className="pt-2 border-t border-emerald-200/70 dark:border-emerald-800/50 text-[11px] text-emerald-900/80 dark:text-emerald-300/80 leading-relaxed">
-                      <strong>Aturan singkat Drive:</strong> Upload sesuai folder • 1 acara = 1
-                      folder diawali tanggal (misal <code>2026-12-10 - Tahura</code>) • Jangan
-                      hapus/pindahkan file orang lain • Folder 01, 05, 06 bersifat private
-                      (minta akses ke tim dokumentasi).
+                      <strong>Aturan singkat Drive:</strong> Upload sesuai folder masing-masing •
+                      1 acara = 1 folder diawali tanggal • Jangan hapus atau pindahkan file orang
+                      lain.
                     </div>
                   </div>
                 )}
@@ -591,7 +601,9 @@ export function AcademicClient({
         {/* ============================================================
             TAB 2: KALENDER SEMESTER 1
         ============================================================ */}
-        {activeTab === "kalender" && <AcademicCalendarWidget />}
+        {activeTab === "kalender" && (
+          <AcademicCalendarWidget announcements={infoList} />
+        )}
       </section>
     </div>
   );

@@ -147,6 +147,30 @@ export async function getAcademicAnnouncements(): Promise<AcademicAnnouncement[]
   return data as AcademicAnnouncement[];
 }
 
+export async function getPublicNotices(): Promise<AcademicAnnouncement[]> {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) {
+    return MOCK_ANNOUNCEMENTS.filter(
+      (a) => a.category === "Pengumuman" && !a.is_internal
+    );
+  }
+
+  const { data, error } = await supabase
+    .from("academic_announcements")
+    .select("*")
+    .eq("category", "Pengumuman")
+    .eq("is_internal", false)
+    .order("is_pinned", { ascending: false })
+    .order("published_at", { ascending: false });
+
+  if (error || !data) {
+    return MOCK_ANNOUNCEMENTS.filter(
+      (a) => a.category === "Pengumuman" && !a.is_internal
+    );
+  }
+  return data as AcademicAnnouncement[];
+}
+
 export async function getGalleryItems(): Promise<GalleryItem[]> {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return MOCK_GALLERY;

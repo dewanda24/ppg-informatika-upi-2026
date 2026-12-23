@@ -145,6 +145,11 @@ export interface AcademicSchedule {
   created_at?: string;
 }
 
+export type AnnouncementDisplayMode = "normal" | "banner" | "popup";
+export type AnnouncementTargetRombel = "ALL" | "A" | "B";
+export type AnnouncementPopupStyle = "event" | "terminal";
+export type AnnouncementMediaType = "none" | "image" | "video";
+
 export interface AcademicAnnouncement {
   id: string;
   title: string;
@@ -159,6 +164,23 @@ export interface AcademicAnnouncement {
   /** Urutan tampil (kecil = lebih atas). Urutan kelompok mengikuti nilai terkecil di dalamnya. */
   sort_order?: number;
   created_by?: string | null;
+  /** Mode tampilan: normal (hanya kartu), banner (pita atas), popup (modal event besar). */
+  display_mode?: AnnouncementDisplayMode;
+  /** Sasaran rombel agar info pergeseran jam kelas tidak membingungkan kelas lain. */
+  target_rombel?: AnnouncementTargetRombel;
+  /** Label badge singkat (mis. "LIBUR", "PERGESERAN JAM", "UTS", "PPL 1"). */
+  badge_label?: string | null;
+  /** Gaya visual modal pop-up: "event" (Event Pass) atau "terminal" (Status Mode). */
+  popup_style?: AnnouncementPopupStyle;
+  /** Jenis media opsional di dalam pop-up. */
+  media_type?: AnnouncementMediaType;
+  /** URL gambar poster WebP atau URL video pendek (MP4/WebM/YouTube). */
+  media_url?: string | null;
+  /** Jadwal mulai & berakhir tayang otomatis (ISO timestamptz). */
+  starts_at?: string | null;
+  ends_at?: string | null;
+  /** Naikkan angka untuk memunculkan ulang pop-up ke semua pengunjung. */
+  popup_version?: number;
 }
 
 export interface GalleryItem {

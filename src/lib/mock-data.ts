@@ -185,7 +185,7 @@ export const MOCK_TIMELINE: TimelineEvent[] = [
     phase: "Pra-Perkuliahan",
     event_date: "Oktober 2026",
     description:
-      "Pemberkasan administrasi dan penyambutan resmi mahasiswa baru PPG Prajabatan Informatika Gelombang 2 di LPTK Universitas Pendidikan Indonesia.",
+      "Pemberkasan administrasi dan penyambutan resmi mahasiswa baru PPG Calon Guru Informatika dan PPLG Gelombang 2 di LPTK Universitas Pendidikan Indonesia.",
     image_url: null,
     status: "completed",
     sort_order: 1,
@@ -196,7 +196,7 @@ export const MOCK_TIMELINE: TimelineEvent[] = [
     phase: "Orientasi",
     event_date: "November 2026",
     description:
-      "Pengenalan lingkungan Bumi Siliwangi, sistem LMS, kurikulum PPG Prajabatan, serta pembentukan Kelas A dan Kelas B.",
+      "Pengenalan lingkungan Bumi Siliwangi, sistem LMS, kurikulum PPG Calon Guru, serta pembentukan Kelas A dan Kelas B.",
     image_url: null,
     status: "completed",
     sort_order: 2,
@@ -370,6 +370,46 @@ export const MOCK_SCHEDULES: AcademicSchedule[] = [
 
 export const MOCK_ANNOUNCEMENTS: AcademicAnnouncement[] = [
   {
+    id: "an-holiday-2026",
+    title: "Libur Natal & Akhir Tahun 2026",
+    content:
+      "Perkuliahan di kampus libur pada 24–25 Desember 2026 (dan libur Tahun Baru 1 Januari 2027). Perkuliahan aktif kembali Senin, 28 Desember 2026 — selamat beristirahat bersama keluarga!",
+    category: "Pengumuman",
+    url: "/academic?tab=kalender",
+    is_internal: false,
+    is_pinned: true,
+    published_at: "2026-12-22T09:00:00+07:00",
+    display_mode: "popup",
+    target_rombel: "ALL",
+    badge_label: "LIBUR NASIONAL",
+    popup_style: "event",
+    media_type: "none",
+    media_url: null,
+    starts_at: "2026-12-20T00:00:00+07:00",
+    ends_at: "2027-01-02T23:59:59+07:00",
+    popup_version: 1,
+  },
+  {
+    id: "an-shift-a",
+    title: "Info Perkuliahan Kelas A: Pola Pikir Bertumbuh (16–31 Des 2026)",
+    content:
+      "Hasil koordinasi Kelas A: pertemuan 16 Des dilaksanakan 2× sesi (07.00–10.20 WIB), 23 Des tetap masuk normal, dan 31 Des libur karena sudah digantikan.",
+    category: "Pengumuman",
+    url: "/academic",
+    is_internal: false,
+    is_pinned: true,
+    published_at: "2026-12-15T09:59:00+07:00",
+    display_mode: "banner",
+    target_rombel: "A",
+    badge_label: "PERGESERAN JAM",
+    popup_style: "terminal",
+    media_type: "none",
+    media_url: null,
+    starts_at: "2026-12-15T00:00:00+07:00",
+    ends_at: "2027-01-02T23:59:59+07:00",
+    popup_version: 1,
+  },
+  {
     id: "an-1",
     title: "Selamat Datang Mahasiswa PPG Informatika Gel. 2 UPI!",
     content:
@@ -379,6 +419,8 @@ export const MOCK_ANNOUNCEMENTS: AcademicAnnouncement[] = [
     is_internal: false,
     is_pinned: true,
     published_at: "2026-12-08T08:00:00+07:00",
+    display_mode: "normal",
+    target_rombel: "ALL",
   },
   {
     id: "an-2",
@@ -390,6 +432,8 @@ export const MOCK_ANNOUNCEMENTS: AcademicAnnouncement[] = [
     is_internal: false,
     is_pinned: false,
     published_at: "2026-12-09T09:00:00+07:00",
+    display_mode: "normal",
+    target_rombel: "ALL",
   },
   {
     id: "an-3",

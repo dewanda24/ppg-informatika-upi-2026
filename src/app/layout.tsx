@@ -4,7 +4,8 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { getSiteSettings } from "@/lib/data";
+import { AnnouncementHub } from "@/components/AnnouncementHub";
+import { getPublicNotices, getSiteSettings } from "@/lib/data";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -61,7 +62,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const settings = await getSiteSettings();
+  const [settings, publicNotices] = await Promise.all([
+    getSiteSettings(),
+    getPublicNotices(),
+  ]);
 
   return (
     <html
@@ -78,7 +82,8 @@ export default async function RootLayout({
       </head>
       <body className="font-sans min-h-screen flex flex-col">
         <ThemeProvider>
-          <Navbar siteName={settings.site_name} />
+          <Navbar siteName={settings.site_name} notices={publicNotices} />
+          <AnnouncementHub notices={publicNotices} />
           <main className="flex-1">{children}</main>
           <Footer settings={settings} />
         </ThemeProvider>

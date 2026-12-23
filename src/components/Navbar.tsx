@@ -25,6 +25,8 @@ import {
   Puzzle,
 } from "lucide-react";
 import { useTheme } from "./ThemeProvider";
+import { NoticeBellButton } from "./AnnouncementHub";
+import type { AcademicAnnouncement } from "@/types/database";
 
 interface SubItem {
   href: string;
@@ -84,7 +86,13 @@ const TOOLS_MENU: SubItem[] = [
   },
 ];
 
-export function Navbar({ siteName = "SYNTAX '26" }: { siteName?: string }) {
+export function Navbar({
+  siteName = "SYNTAX '26",
+  notices = [],
+}: {
+  siteName?: string;
+  notices?: AcademicAnnouncement[];
+}) {
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -425,6 +433,8 @@ export function Navbar({ siteName = "SYNTAX '26" }: { siteName?: string }) {
               >
                 <ShieldCheck className="w-4 h-4" />
               </Link>
+
+              <NoticeBellButton notices={notices} />
 
               <button
                 type="button"

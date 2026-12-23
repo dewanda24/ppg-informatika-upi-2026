@@ -10,6 +10,11 @@ import {
   ArrowRight,
   Sparkles,
 } from "lucide-react";
+import {
+  getAnnouncementDisplayMode,
+  getAnnouncementTargetRombel,
+} from "@/lib/announcements";
+import type { AcademicAnnouncement } from "@/types/database";
 
 type DayCategory =
   | "kampus"
@@ -114,17 +119,6 @@ function buildDateMap(): Record<string, DateOverride> {
   markRange("2027-03-08", "2027-03-12", { category: "libur_nasional", label: "Libur" });
   markRange("2027-03-25", "2027-03-26", { category: "libur_nasional", label: "Libur" });
 
-  map["2026-12-16"] = {
-    category: "kampus",
-    label: "Kuliah*",
-    note: "Kelas A Growth Mindset: 2x pertemuan pukul 07.00–10.20 WIB.",
-  };
-  map["2026-12-31"] = {
-    category: "kampus",
-    label: "Kuliah*",
-    note: "Kelas A Growth Mindset: Libur/tidak masuk (digantikan 16 Des).",
-  };
-
   return map;
 }
 
@@ -165,7 +159,11 @@ function getMonthGrid(year: number, monthIndex: number) {
   return rows;
 }
 
-export function AcademicCalendarWidget() {
+export function AcademicCalendarWidget({
+  announcements = [],
+}: {
+  announcements?: AcademicAnnouncement[];
+}) {
   const todayIso = useMemo(() => {
     const now = new Date();
     return toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
@@ -188,6 +186,30 @@ export function AcademicCalendarWidget() {
     () => WEEK_RANGES.find((w) => todayIso >= w.start && todayIso <= w.end),
     [todayIso]
   );
+
+  const monthNotes = useMemo(() => {
+    const monthStartMs = Date.parse(`${currentMonth.key}-01T00:00:00+07:00`);
+    const lastDay = new Date(currentMonth.year, currentMonth.monthIndex + 1, 0).getDate();
+    const monthEndMs = Date.parse(
+      `${currentMonth.key}-${pad2(lastDay)}T23:59:59+07:00`
+    );
+
+    return announcements.filter((a) => {
+      if (a.category !== "Pengumuman" || a.is_internal) return false;
+      const mode = getAnnouncementDisplayMode(a);
+      if (mode === "normal" && !a.is_pinned) return false;
+
+      if (a.starts_at || a.ends_at) {
+        const startMs = a.starts_at ? Date.parse(a.starts_at) : -Infinity;
+        const endMs = a.ends_at ? Date.parse(a.ends_at) : Infinity;
+        return startMs <= monthEndMs && endMs >= monthStartMs;
+      }
+
+      const pubMs = Date.parse(a.published_at);
+      if (Number.isNaN(pubMs)) return false;
+      return pubMs >= monthStartMs && pubMs <= monthEndMs;
+    }).slice(0, 3);
+  }, [announcements, currentMonth]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -368,14 +390,38 @@ export function AcademicCalendarWidget() {
           </ul>
         </div>
 
-        {currentMonth.key === "2026-12" && (
-          <div className="rounded-2xl border border-upi-200 dark:border-upi-800/70 bg-upi-50/50 dark:bg-upi-950/20 p-4 flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed text-justify">
-            <Info className="w-4 h-4 text-upi-600 dark:text-upi-400 shrink-0 mt-0.5" />
-            <p>
-              <strong>Catatan Kelas A (Kuliah*):</strong> Growth Mindset pada{" "}
-              <strong>16 Des</strong> dilaksanakan 2x pertemuan (07.00–10.20 WIB), dan{" "}
-              <strong>31 Des</strong> diliburkan sebagai penggantinya.
-            </p>
+        {monthNotes.length > 0 && (
+          <div className="rounded-2xl border border-upi-200 dark:border-upi-800/70 bg-upi-50/50 dark:bg-upi-950/20 p-4 space-y-2.5 text-left">
+            <div className="flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-upi-700 dark:text-upi-300">
+              <Info className="w-4 h-4 shrink-0" />
+              <span>Catatan Bulan Ini</span>
+            </div>
+            <ul className="divide-y divide-upi-200/60 dark:divide-upi-800/50">
+              {monthNotes.map((note) => {
+                const rombel = getAnnouncementTargetRombel(note);
+                return (
+                  <li key={note.id} className="py-2 first:pt-0 last:pb-0 text-xs space-y-1">
+                    {(note.badge_label?.trim() || rombel !== "ALL") && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {note.badge_label?.trim() && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-upi-100 text-upi-700 dark:bg-upi-950 dark:text-upi-300">
+                            {note.badge_label.trim()}
+                          </span>
+                        )}
+                        {rombel !== "ALL" && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-tech-50 text-tech-700 dark:bg-tech-950 dark:text-tech-300">
+                            Kelas {rombel}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <p className="font-semibold text-slate-800 dark:text-slate-200 leading-snug">
+                      {note.title}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         )}
       </div>

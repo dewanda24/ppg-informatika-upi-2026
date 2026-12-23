@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   ShieldCheck,
   LogOut,
-  Check,
   X,
   Trash2,
   Plus,
@@ -28,10 +27,20 @@ import {
   Activity,
   Search,
   Download,
+  Menu,
+  Sun,
+  Moon,
+  CheckCircle2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/image-compress";
 import { getGalleryImages } from "@/lib/gallery";
+import { useTheme } from "./ThemeProvider";
+import { ADMIN_INPUT_CLS, ADMIN_LABEL_CLS } from "./admin/shared";
+import { AdminDeleteModal } from "./admin/AdminDeleteModal";
+import { AdminActivityTab } from "./admin/AdminActivityTab";
+import { AdminAnnouncementsPanel } from "./admin/AdminAnnouncementsPanel";
+import { AdminOverviewTab } from "./admin/AdminOverviewTab";
 import type {
   AcademicAnnouncement,
   AcademicSchedule,
@@ -108,7 +117,9 @@ export function AdminDashboard({
 }: AdminDashboardProps) {
   const isSuperadmin = adminRole === "superadmin";
   const router = useRouter();
+  const { theme, toggleTheme } = useTheme();
   const [tab, setTab] = useState<AdminTab>(isSuperadmin ? "moderation" : "gallery");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [toast, setToast] = useState<string>("");
 
   const [settings, setSettings] = useState<SiteSettings>(initialSettings);
@@ -137,15 +148,10 @@ export function AdminDashboard({
     rombel: Rombel;
     status: ModerationStatus;
   }>({ full_name: "", rombel: "A", status: "approved" });
-  const [announcementFilter, setAnnouncementFilter] = useState<
-    "all" | "Pengumuman" | "Tautan Penting" | "internal"
-  >("all");
-  const [logFilter, setLogFilter] = useState<"all" | "class_admin" | "superadmin">("all");
 
   // Edit IDs for inline edit mode
   const [editSchoolId, setEditSchoolId] = useState<string | null>(null);
   const [editScheduleId, setEditScheduleId] = useState<string | null>(null);
-  const [editAnnouncementId, setEditAnnouncementId] = useState<string | null>(null);
   const [editMentorId, setEditMentorId] = useState<string | null>(null);
   const [editTimelineId, setEditTimelineId] = useState<string | null>(null);
 
@@ -166,16 +172,6 @@ export function AdminDashboard({
     course_name: "",
     lecturer: "",
     room: "",
-  });
-  const [announcementForm, setAnnouncementForm] = useState({
-    title: "",
-    content: "",
-    category: "Pengumuman" as "Pengumuman" | "Tautan Penting",
-    url: "",
-    is_internal: false,
-    is_pinned: false,
-    link_group: "",
-    sort_order: 0,
   });
   const [mentorForm, setMentorForm] = useState({
     full_name: "",
@@ -573,75 +569,6 @@ export function AdminDashboard({
     });
   };
 
-  // ---- Save Announcement (Create / Update) ----
-  const handleSaveAnnouncement = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const effectiveCategory = isSuperadmin ? announcementForm.category : "Pengumuman";
-    const effectiveInternal = isSuperadmin ? announcementForm.is_internal : false;
-    const payload = {
-      title: announcementForm.title.trim(),
-      content: announcementForm.content.trim(),
-      category: effectiveCategory,
-      url: announcementForm.url.trim() || null,
-      is_internal: effectiveInternal,
-      is_pinned: announcementForm.is_pinned,
-      link_group:
-        effectiveCategory === "Tautan Penting"
-          ? announcementForm.link_group.trim() || null
-          : null,
-      sort_order: Number(announcementForm.sort_order) || 0,
-    };
-    if (editAnnouncementId) {
-      if (!isDemoMode) {
-        const supabase = createClient()!;
-        const { error } = await supabase
-          .from("academic_announcements")
-          .update(payload)
-          .eq("id", editAnnouncementId);
-        if (error) return notify(`Error: ${error.message}`);
-      }
-      setAnnouncements((p) =>
-        p.map((a) => (a.id === editAnnouncementId ? { ...a, ...payload } : a))
-      );
-      setEditAnnouncementId(null);
-      void logActivity("update", "academic_announcements", payload.title);
-      notify("Pengumuman / tautan diperbarui!");
-    } else {
-      if (isDemoMode) {
-        setAnnouncements((p) => [
-          {
-            ...payload,
-            id: `an-${Date.now()}`,
-            published_at: new Date().toISOString(),
-            created_by: userId,
-          },
-          ...p,
-        ]);
-      } else {
-        const supabase = createClient()!;
-        const { data, error } = await supabase
-          .from("academic_announcements")
-          .insert({ ...payload, created_by: userId })
-          .select()
-          .single();
-        if (error) return notify(`Error: ${error.message}`);
-        setAnnouncements((p) => [data as AcademicAnnouncement, ...p]);
-      }
-      void logActivity("create", "academic_announcements", payload.title);
-      notify("Pengumuman / tautan ditambahkan!");
-    }
-    setAnnouncementForm({
-      title: "",
-      content: "",
-      category: "Pengumuman",
-      url: "",
-      is_internal: false,
-      is_pinned: false,
-      link_group: "",
-      sort_order: 0,
-    });
-  };
-
   // ---- Timeline Status & Create / Update ----
   const handleTimelineStatus = async (id: string, status: TimelineStatus) => {
     if (!isDemoMode) {
@@ -961,9 +888,6 @@ export function AdminDashboard({
   const scopedSchedules = isSuperadmin
     ? schedules
     : schedules.filter((s) => s.rombel === adminRombel);
-  const scopedAnnouncements = isSuperadmin
-    ? announcements
-    : announcements.filter((a) => a.category === "Pengumuman" && !a.is_internal);
 
   const pendingMembers = scopedMembers.filter((m) => m.status === "pending");
   const pendingWorks = scopedWorks.filter((w) => w.status === "pending");
@@ -973,288 +897,358 @@ export function AdminDashboard({
   const totalPending =
     pendingMembers.length + pendingWorks.length + pendingGuestbook.length;
 
-  const inputCls =
-    "w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-upi-500";
-  const labelCls =
-    "block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1";
+  const inputCls = ADMIN_INPUT_CLS;
+  const labelCls = ADMIN_LABEL_CLS;
 
   const ALL_TABS: {
     id: AdminTab;
     label: string;
+    description: string;
+    group: "Ringkasan" | "Konten & Akademik" | "Data Master" | "Sistem";
     icon: React.ComponentType<{ className?: string }>;
     badge?: number;
     superadminOnly?: boolean;
   }[] = [
-    { id: "moderation", label: "Moderasi", icon: ShieldCheck, badge: totalPending },
-    { id: "settings", label: "Pengaturan & Hero", icon: Settings, superadminOnly: true },
-    { id: "academic", label: "Jadwal & Info", icon: Calendar },
-    { id: "schools", label: "Sekolah PPL", icon: MapPin, superadminOnly: true },
-    { id: "timeline", label: "Timeline", icon: Clock, superadminOnly: true },
-    { id: "mentors", label: "Dosen & GP", icon: GraduationCap, superadminOnly: true },
-    { id: "gallery", label: "Galeri", icon: ImageIcon },
-    { id: "members", label: "Anggota & Karya", icon: Users },
+    {
+      id: "moderation",
+      label: "Ringkasan & Moderasi",
+      description: "Pantau statistik angkatan dan tinjau kiriman masuk dari /submit.",
+      group: "Ringkasan",
+      icon: ShieldCheck,
+      badge: totalPending,
+    },
+    {
+      id: "academic",
+      label: "Jadwal & Info",
+      description: "Kelola jadwal mingguan, pengumuman, banner jam, dan pop-up event.",
+      group: "Konten & Akademik",
+      icon: Calendar,
+    },
+    {
+      id: "gallery",
+      label: "Galeri Liputan",
+      description: "Unggah dokumentasi kegiatan multi-foto dengan auto-kompres WebP.",
+      group: "Konten & Akademik",
+      icon: ImageIcon,
+    },
+    {
+      id: "members",
+      label: "Anggota & Karya",
+      description: "Kelola direktori mahasiswa, penempatan sekolah PPL, karya, & pesan.",
+      group: "Konten & Akademik",
+      icon: Users,
+    },
+    {
+      id: "schools",
+      label: "Sekolah PPL",
+      description: "Atur sekolah mitra, koordinat peta, dan nama DPL.",
+      group: "Data Master",
+      icon: MapPin,
+      superadminOnly: true,
+    },
+    {
+      id: "timeline",
+      label: "Timeline PPG",
+      description: "Perbarui status dan tahapan perjalanan 2 semester.",
+      group: "Data Master",
+      icon: Clock,
+      superadminOnly: true,
+    },
+    {
+      id: "mentors",
+      label: "Dosen & GP",
+      description: "Kelola daftar dosen pengampu, DPL, fasilitator, dan guru pamong.",
+      group: "Data Master",
+      icon: GraduationCap,
+      superadminOnly: true,
+    },
+    {
+      id: "settings",
+      label: "Pengaturan & Hero",
+      description: "Identitas situs, fase aktif beranda, kode akses, dan foto hero.",
+      group: "Sistem",
+      icon: Settings,
+      superadminOnly: true,
+    },
     {
       id: "activity",
       label: "Log Aktivitas",
+      description: "Audit perubahan data oleh Superadmin dan Admin Kelas.",
+      group: "Sistem",
       icon: Activity,
-      badge: activityLogs.filter((l) => l.actor_role === "class_admin").length || undefined,
+      badge:
+        activityLogs.filter((l) => l.actor_role === "class_admin").length ||
+        undefined,
       superadminOnly: true,
     },
   ];
   const TABS = isSuperadmin ? ALL_TABS : ALL_TABS.filter((t) => !t.superadminOnly);
+  const activeTabMeta = TABS.find((t) => t.id === tab) || TABS[0];
+  const TAB_GROUPS = ["Ringkasan", "Konten & Akademik", "Data Master", "Sistem"] as const;
+  const isErrorToast = /^(error|gagal|tidak boleh)/i.test(toast.trim());
 
-  return (
-    <div className="min-h-screen bg-[#F7F7F5] dark:bg-slate-950">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-upi-600 to-upi-800 text-white flex items-center justify-center">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
-                  Admin Panel • {settings.site_name}
-                </h1>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
-                    isSuperadmin
-                      ? "bg-upi-100 text-upi-700 dark:bg-upi-950/70 dark:text-upi-300"
-                      : "bg-tech-100 text-tech-700 dark:bg-tech-950/70 dark:text-tech-300"
-                  }`}
-                >
-                  {isSuperadmin ? "SUPERADMIN" : `ADMIN KELAS ${adminRombel || "?"}`}
-                </span>
-              </div>
-              <p className="text-[11px] font-mono text-slate-500">{userEmail}</p>
-            </div>
+  const selectTab = (next: AdminTab) => {
+    setTab(next);
+    setMobileNavOpen(false);
+  };
+
+  const renderSidebarContent = () => (
+    <div className="flex flex-col h-full">
+      {/* Brand */}
+      <div className="px-4 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-upi-600 to-upi-800 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <ShieldCheck className="w-5 h-5" />
           </div>
-
-          <div className="flex items-center gap-2">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Lihat Website</span>
-            </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-slate-800 text-white hover:bg-upi-600 transition-colors"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Keluar</span>
-            </button>
+          <div className="min-w-0 leading-tight">
+            <p className="font-extrabold text-sm text-slate-900 dark:text-white truncate">
+              {settings.site_name}
+            </p>
+            <p className="text-[10px] font-mono text-slate-500 uppercase tracking-wider">
+              Admin Studio
+            </p>
           </div>
         </div>
-      </header>
+        <button
+          type="button"
+          onClick={() => setMobileNavOpen(false)}
+          aria-label="Tutup menu admin"
+          className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {isDemoMode && (
-          <div className="mb-6 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-start gap-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
-            <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-amber-600" />
-            <div>
-              <strong>Mode Preview Lokal (Tanpa Supabase):</strong> Perubahan hanya
-              sementara di memori browser. Isi <code>.env.local</code> untuk menyimpan
-              permanen.
-            </div>
-          </div>
-        )}
-
-        {toast && (
-          <div className="fixed bottom-6 right-6 z-50 px-5 py-3 rounded-2xl bg-slate-900 text-white text-sm font-semibold shadow-2xl border border-white/10">
-            {toast}
-          </div>
-        )}
-
-        {/* Navigation Pills */}
-        <div className="flex flex-wrap gap-2 mb-8">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
-                  active
-                    ? "bg-upi-600 text-white shadow-sm"
-                    : "glass-card text-slate-700 dark:text-slate-300 hover:border-upi-300"
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{t.label}</span>
-                {typeof t.badge === "number" && t.badge > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-400 text-slate-950 font-extrabold">
-                    {t.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* ============================================================
-            TAB 1: MODERASI PENDING
-        ============================================================ */}
-        {tab === "moderation" && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {[
-                { label: "Menunggu Moderasi", val: totalPending, color: "text-amber-600" },
-                { label: "Total Anggota", val: members.length, color: "text-upi-600" },
-                { label: "Total Karya", val: works.length, color: "text-tech-600" },
-                { label: "Sekolah PPL", val: schools.length, color: "text-emerald-600" },
-              ].map((s) => (
-                <div key={s.label} className="glass-card rounded-2xl p-5">
-                  <p className="text-xs font-mono text-slate-500">{s.label}</p>
-                  <p className={`mt-1 text-3xl font-extrabold font-mono ${s.color}`}>
-                    {s.val}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            {totalPending === 0 ? (
-              <div className="glass-card rounded-2xl p-10 text-center">
-                <Check className="w-10 h-10 text-emerald-500 mx-auto mb-3" />
-                <h2 className="font-bold text-lg text-slate-900 dark:text-white">
-                  Semua Antrean Moderasi Bersih!
-                </h2>
-                <p className="text-sm text-slate-500 mt-1">
-                  Kiriman baru dari mahasiswa angkatan melalui halaman /submit akan
-                  muncul di sini.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {pendingMembers.map((m) => (
-                  <div
-                    key={m.id}
-                    className="glass-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div className="flex items-start gap-3.5">
-                      {m.photo_url && (
-                        <img
-                          src={m.photo_url}
-                          alt={m.full_name}
-                          className="w-12 h-12 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-slate-700"
-                        />
-                      )}
-                      <div>
+      {/* Grouped Navigation */}
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        {TAB_GROUPS.map((groupName) => {
+          const items = TABS.filter((t) => t.group === groupName);
+          if (items.length === 0) return null;
+          return (
+            <div key={groupName}>
+              <p className="px-3 mb-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                {groupName}
+              </p>
+              <div className="space-y-0.5">
+                {items.map((t) => {
+                  const Icon = t.icon;
+                  const active = tab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => selectTab(t.id)}
+                      className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                        active
+                          ? "bg-upi-600 text-white shadow-sm"
+                          : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white"
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2.5 min-w-0">
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span className="truncate">{t.label}</span>
+                      </span>
+                      {typeof t.badge === "number" && t.badge > 0 && (
                         <span
-                          className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded ${
-                            m.target_member_id
-                              ? "bg-tech-50 text-tech-700"
-                              : "bg-upi-50 text-upi-700"
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-extrabold shrink-0 ${
+                            active
+                              ? "bg-white/25 text-white"
+                              : "bg-amber-400 text-slate-950"
                           }`}
                         >
-                          {m.target_member_id
-                            ? `UPDATE PROFIL (ANTI-DUPLIKAT) • KELAS ${m.rombel}`
-                            : `PROFIL ANGGOTA BARU • KELAS ${m.rombel}`}
+                          {t.badge}
                         </span>
-                        <h3 className="mt-1 font-bold text-slate-900 dark:text-white">
-                          {m.full_name}
-                        </h3>
-                        <p className="text-xs text-slate-500">
-                          {m.quote || m.bio || "Melengkapi data profil / foto / tautan"}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => approveMember(m)}
-                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700"
-                      >
-                        <Check className="w-3.5 h-3.5" />{" "}
-                        {m.target_member_id ? "Setujui & Gabungkan" : "Setujui"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => updateStatus("members", m.id, "rejected")}
-                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold bg-red-600 text-white hover:bg-red-700"
-                      >
-                        <X className="w-3.5 h-3.5" /> Tolak
-                      </button>
-                    </div>
-                  </div>
-                ))}
-
-                {pendingWorks.map((w) => (
-                  <div
-                    key={w.id}
-                    className="glass-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div>
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-tech-50 text-tech-700">
-                        KARYA • {w.category}
-                      </span>
-                      <h3 className="mt-1 font-bold text-slate-900 dark:text-white">
-                        {w.title}
-                      </h3>
-                      <p className="text-xs text-slate-500">
-                        {w.author_name} • {w.description}
-                      </p>
-                    </div>
-                    <div className="flex gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => updateStatus("works", w.id, "approved")}
-                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700"
-                      >
-                        <Check className="w-3.5 h-3.5" /> Setujui
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => updateStatus("works", w.id, "rejected")}
-                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold bg-red-600 text-white hover:bg-red-700"
-                      >
-                        <X className="w-3.5 h-3.5" /> Tolak
-                      </button>
-                    </div>
-                  </div>
-                ))}
-
-                {pendingGuestbook.map((g) => (
-                  <div
-                    key={g.id}
-                    className="glass-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div>
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-700">
-                        KESAN &amp; PESAN • {g.role}
-                      </span>
-                      <h3 className="mt-1 font-bold text-slate-900 dark:text-white">
-                        {g.sender_name}
-                      </h3>
-                      <p className="text-xs text-slate-500">&ldquo;{g.message}&rdquo;</p>
-                    </div>
-                    <div className="flex gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => updateStatus("guestbook", g.id, "approved")}
-                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700"
-                      >
-                        <Check className="w-3.5 h-3.5" /> Setujui
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => updateStatus("guestbook", g.id, "rejected")}
-                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold bg-red-600 text-white hover:bg-red-700"
-                      >
-                        <X className="w-3.5 h-3.5" /> Tolak
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                      )}
+                    </button>
+                  );
+                })}
               </div>
+            </div>
+          );
+        })}
+      </nav>
+
+      {/* Bottom Profile & Quick Controls */}
+      <div className="p-3 border-t border-slate-200/80 dark:border-slate-800 space-y-2.5">
+        <div className="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+          <span
+            className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+              isSuperadmin
+                ? "bg-upi-100 text-upi-700 dark:bg-upi-950 dark:text-upi-300"
+                : "bg-tech-100 text-tech-700 dark:bg-tech-950 dark:text-tech-300"
+            }`}
+          >
+            {isSuperadmin ? "SUPERADMIN" : `ADMIN KELAS ${adminRombel || "?"}`}
+          </span>
+          <p className="mt-1 text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate">
+            {userEmail}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <Link
+            href="/"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>Web</span>
+          </Link>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Ubah tema"
+            title={theme === "dark" ? "Mode Terang" : "Mode Gelap"}
+            className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
+          >
+            {theme === "dark" ? (
+              <Sun className="w-4 h-4 text-amber-400" />
+            ) : (
+              <Moon className="w-4 h-4" />
             )}
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Keluar"
+            aria-label="Keluar dari admin"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-900 dark:bg-slate-800 text-white hover:bg-upi-600 transition-colors shrink-0"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex">
+      {/* Desktop Sticky Sidebar */}
+      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800">
+        {renderSidebarContent()}
+      </aside>
+
+      {/* Mobile Slide-Over Drawer */}
+      {mobileNavOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden bg-slate-950/60 backdrop-blur-sm flex"
+          onClick={() => setMobileNavOpen(false)}
+        >
+          <aside
+            onClick={(e) => e.stopPropagation()}
+            className="w-72 max-w-[85vw] h-full bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 shadow-2xl"
+          >
+            {renderSidebarContent()}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Compact Sticky Top Bar */}
+        <header className="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(true)}
+                aria-label="Buka menu navigasi admin"
+                className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
+              >
+                <Menu className="w-4 h-4" />
+              </button>
+              <div className="min-w-0">
+                <h1 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white truncate">
+                  {activeTabMeta.label}
+                </h1>
+                <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 truncate">
+                  {activeTabMeta.description}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {totalPending > 0 && tab !== "moderation" && (
+                <button
+                  type="button"
+                  onClick={() => selectTab("moderation")}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 hover:bg-amber-200 transition-colors"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>{totalPending} Menunggu</span>
+                </button>
+              )}
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Lihat Website</span>
+              </Link>
+            </div>
           </div>
-        )}
+        </header>
+
+        <div className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          {isDemoMode && (
+            <div className="mb-6 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-start gap-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+              <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-amber-600" />
+              <div>
+                <strong>Mode Preview Lokal (Tanpa Supabase):</strong> Perubahan
+                hanya sementara di memori browser. Isi <code>.env.local</code>{" "}
+                untuk menyimpan permanen.
+              </div>
+            </div>
+          )}
+
+          {toast && (
+            <div
+              role="status"
+              className={`fixed bottom-6 right-6 z-50 max-w-sm pl-4 pr-3 py-3 rounded-2xl text-sm font-semibold shadow-2xl border flex items-center gap-2.5 ${
+                isErrorToast
+                  ? "bg-rose-950 text-rose-100 border-rose-700/80"
+                  : "bg-slate-900 text-white border-white/10"
+              }`}
+            >
+              {isErrorToast ? (
+                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              )}
+              <span className="leading-snug">{toast}</span>
+              <button
+                type="button"
+                onClick={() => setToast("")}
+                aria-label="Tutup notifikasi"
+                className="ml-1 p-1 rounded-lg hover:bg-white/10 shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* ============================================================
+              TAB 1: RINGKASAN & MODERASI PENDING
+          ============================================================ */}
+          {tab === "moderation" && (
+            <AdminOverviewTab
+              isSuperadmin={isSuperadmin}
+              members={members}
+              scopedMembers={scopedMembers}
+              works={works}
+              schools={schools}
+              gallery={gallery}
+              guestbook={guestbook}
+              announcements={announcements}
+              activityLogs={activityLogs}
+              pendingMembers={pendingMembers}
+              pendingWorks={pendingWorks}
+              pendingGuestbook={pendingGuestbook}
+              onNavigate={selectTab}
+              onExportMembers={() => handleExportMembersCsv(scopedMembers)}
+              onApproveMember={approveMember}
+              onUpdateStatus={updateStatus}
+            />
+          )}
 
         {/* ============================================================
             TAB 2: PENGATURAN SITUS & FOTO HERO KELAS
@@ -1677,269 +1671,18 @@ export function AdminDashboard({
             </div>
 
             {/* Pengumuman & Tautan */}
-            <div className="space-y-4">
-              <form
-                onSubmit={handleSaveAnnouncement}
-                className="glass-card rounded-2xl p-5 space-y-3"
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="font-extrabold text-base flex items-center gap-2">
-                    {editAnnouncementId ? (
-                      <Pencil className="w-4 h-4 text-amber-600" />
-                    ) : (
-                      <Plus className="w-4 h-4 text-tech-600" />
-                    )}
-                    {editAnnouncementId
-                      ? "Edit Pengumuman / Tautan"
-                      : "Tambah Pengumuman / Tautan"}
-                  </h3>
-                  {editAnnouncementId && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditAnnouncementId(null);
-                        setAnnouncementForm({
-                          title: "",
-                          content: "",
-                          category: "Pengumuman",
-                          url: "",
-                          is_internal: false,
-                          is_pinned: false,
-                          link_group: "",
-                          sort_order: 0,
-                        });
-                      }}
-                      className="text-xs font-bold text-slate-500 hover:text-slate-900"
-                    >
-                      Batal
-                    </button>
-                  )}
-                </div>
-
-                <select
-                  value={announcementForm.category}
-                  onChange={(e) =>
-                    setAnnouncementForm({
-                      ...announcementForm,
-                      category: e.target.value as "Pengumuman" | "Tautan Penting",
-                    })
-                  }
-                  className={inputCls}
-                >
-                  <option value="Pengumuman">Pengumuman</option>
-                  {isSuperadmin && (
-                    <option value="Tautan Penting">Tautan Penting</option>
-                  )}
-                </select>
-                <input
-                  type="text"
-                  required
-                  value={announcementForm.title}
-                  onChange={(e) =>
-                    setAnnouncementForm({ ...announcementForm, title: e.target.value })
-                  }
-                  placeholder="Judul Pengumuman / Nama Tautan"
-                  className={inputCls}
-                />
-                <textarea
-                  rows={2}
-                  required
-                  value={announcementForm.content}
-                  onChange={(e) =>
-                    setAnnouncementForm({
-                      ...announcementForm,
-                      content: e.target.value,
-                    })
-                  }
-                  placeholder="Isi singkat..."
-                  className={inputCls}
-                />
-                <input
-                  type="text"
-                  value={announcementForm.url}
-                  onChange={(e) =>
-                    setAnnouncementForm({ ...announcementForm, url: e.target.value })
-                  }
-                  placeholder="URL tautan (opsional, https://... atau /submit)"
-                  className={inputCls}
-                />
-                {announcementForm.category === "Tautan Penting" && (
-                  <div className="grid grid-cols-[1fr_6rem] gap-2">
-                    <input
-                      type="text"
-                      list="link-group-options"
-                      value={announcementForm.link_group}
-                      onChange={(e) =>
-                        setAnnouncementForm({
-                          ...announcementForm,
-                          link_group: e.target.value,
-                        })
-                      }
-                      placeholder="Kelompok (opsional, mis. Layanan Perpustakaan UPI)"
-                      className={inputCls}
-                    />
-                    <datalist id="link-group-options">
-                      {Array.from(
-                        new Set(
-                          announcements
-                            .map((a) => a.link_group)
-                            .filter((g): g is string => !!g)
-                        )
-                      ).map((g) => (
-                        <option key={g} value={g} />
-                      ))}
-                    </datalist>
-                    <input
-                      type="number"
-                      value={announcementForm.sort_order}
-                      onChange={(e) =>
-                        setAnnouncementForm({
-                          ...announcementForm,
-                          sort_order: Number(e.target.value),
-                        })
-                      }
-                      placeholder="Urutan"
-                      title="Urutan tampil (kecil = lebih atas)"
-                      className={inputCls}
-                    />
-                  </div>
-                )}
-                <div className="flex flex-wrap gap-4 text-xs">
-                  {isSuperadmin && (
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={announcementForm.is_internal}
-                        onChange={(e) =>
-                          setAnnouncementForm({
-                            ...announcementForm,
-                            is_internal: e.target.checked,
-                          })
-                        }
-                      />
-                      Kunci dengan Kode Akses Angkatan (Internal)
-                    </label>
-                  )}
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={announcementForm.is_pinned}
-                      onChange={(e) =>
-                        setAnnouncementForm({
-                          ...announcementForm,
-                          is_pinned: e.target.checked,
-                        })
-                      }
-                    />
-                    Sematkan (Pin)
-                  </label>
-                </div>
-                <button
-                  type="submit"
-                  className="w-full py-2.5 rounded-xl text-xs font-bold bg-tech-600 text-white hover:bg-tech-700"
-                >
-                  {editAnnouncementId ? "Simpan Perubahan" : "Publikasikan"}
-                </button>
-              </form>
-
-              {isSuperadmin && (
-                <div className="flex flex-wrap gap-1.5">
-                  {(
-                    [
-                      { id: "all", label: `Semua (${scopedAnnouncements.length})` },
-                      {
-                        id: "Pengumuman",
-                        label: `Pengumuman (${scopedAnnouncements.filter((a) => a.category === "Pengumuman" && !a.is_internal).length})`,
-                      },
-                      {
-                        id: "Tautan Penting",
-                        label: `Tautan (${scopedAnnouncements.filter((a) => a.category === "Tautan Penting" && !a.is_internal).length})`,
-                      },
-                      {
-                        id: "internal",
-                        label: `Internal (${scopedAnnouncements.filter((a) => a.is_internal).length})`,
-                      },
-                    ] as const
-                  ).map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setAnnouncementFilter(f.id)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
-                        announcementFilter === f.id
-                          ? "bg-tech-600 text-white"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <div className="space-y-2">
-                {scopedAnnouncements
-                  .filter((a) => {
-                    if (!isSuperadmin || announcementFilter === "all") return true;
-                    if (announcementFilter === "internal") return a.is_internal;
-                    return a.category === announcementFilter && !a.is_internal;
-                  })
-                  .map((a) => (
-                  <div
-                    key={a.id}
-                    className="glass-card rounded-xl p-3.5 flex items-center justify-between gap-3 text-xs"
-                  >
-                    <div>
-                      <span className="font-mono font-bold text-tech-600">
-                        {a.category} {a.is_internal ? "• INTERNAL" : ""}
-                        {a.link_group ? ` • ${a.link_group}` : ""}
-                      </span>
-                      <p className="font-bold text-sm text-slate-900 dark:text-white">
-                        {a.title}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      {(isSuperadmin || a.created_by === userId) ? (
-                        <>
-                          <button
-                            type="button"
-                            title="Edit"
-                            onClick={() => {
-                              setEditAnnouncementId(a.id);
-                              setAnnouncementForm({
-                                title: a.title,
-                                content: a.content,
-                                category: a.category,
-                                url: a.url || "",
-                                is_internal: a.is_internal,
-                                is_pinned: a.is_pinned,
-                                link_group: a.link_group || "",
-                                sort_order: a.sort_order ?? 0,
-                              });
-                            }}
-                            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                          >
-                            <Pencil className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            title="Hapus"
-                            onClick={() => deleteRow("academic_announcements", a.id)}
-                            className="p-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </>
-                      ) : (
-                        <span className="text-[10px] font-mono text-slate-400 px-2">
-                          Hanya baca
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <AdminAnnouncementsPanel
+              isDemoMode={isDemoMode}
+              isSuperadmin={isSuperadmin}
+              adminRombel={adminRombel}
+              userId={userId}
+              announcements={announcements}
+              setAnnouncements={setAnnouncements}
+              uploadToStorage={uploadToStorage}
+              logActivity={logActivity}
+              notify={notify}
+              onRequestDelete={(id) => deleteRow("academic_announcements", id)}
+            />
           </div>
         )}
 
@@ -2953,182 +2696,22 @@ export function AdminDashboard({
             TAB 9: TRACKER LOG AKTIVITAS ADMIN (KHUSUS SUPERADMIN)
         ============================================================ */}
         {tab === "activity" && isSuperadmin && (
-          <div className="space-y-6">
-            {/* Daftar Admin Terdaftar */}
-            <div className="glass-card rounded-2xl p-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-upi-600" />
-                  <span>Akun Admin Terdaftar ({initialAdmins.length})</span>
-                </h3>
-                <span className="text-[11px] font-mono text-slate-500">
-                  Tambah akun baru di Supabase Auth → tabel <code>admin_users</code>
-                </span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {initialAdmins.map((adm) => (
-                  <div
-                    key={adm.user_id}
-                    className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 p-3.5 text-xs"
-                  >
-                    <span
-                      className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
-                        adm.role === "superadmin"
-                          ? "bg-upi-100 text-upi-700 dark:bg-upi-950/70 dark:text-upi-300"
-                          : "bg-tech-100 text-tech-700 dark:bg-tech-950/70 dark:text-tech-300"
-                      }`}
-                    >
-                      {adm.role === "superadmin"
-                        ? "SUPERADMIN"
-                        : `ADMIN KELAS ${adm.rombel || "?"}`}
-                    </span>
-                    <p className="mt-1.5 font-bold text-slate-900 dark:text-white truncate">
-                      {adm.display_name || adm.user_id.slice(0, 12) + "..."}
-                    </p>
-                    <p className="text-[10px] font-mono text-slate-400 truncate mt-0.5">
-                      {adm.user_id}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Riwayat Aktivitas */}
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-tech-600" />
-                  <span>Tracker Aktivitas Admin ({activityLogs.length})</span>
-                </h3>
-                <div className="flex gap-1.5">
-                  {(
-                    [
-                      { id: "all", label: "Semua" },
-                      { id: "class_admin", label: "Admin Kelas" },
-                      { id: "superadmin", label: "Superadmin" },
-                    ] as const
-                  ).map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setLogFilter(f.id)}
-                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
-                        logFilter === f.id
-                          ? "bg-upi-600 text-white"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {activityLogs.filter((l) => logFilter === "all" || l.actor_role === logFilter).length === 0 ? (
-                <div className="glass-card rounded-2xl p-8 text-center text-sm text-slate-500">
-                  Belum ada aktivitas tercatat. Setiap aksi tambah, edit, hapus, atau moderasi oleh Admin Kelas &amp; Superadmin akan muncul otomatis di sini.
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {activityLogs
-                    .filter((l) => logFilter === "all" || l.actor_role === logFilter)
-                    .map((log) => (
-                      <div
-                        key={log.id}
-                        className="glass-card rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
-                      >
-                        <div className="space-y-0.5">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
-                                log.actor_role === "superadmin"
-                                  ? "bg-upi-100 text-upi-700 dark:bg-upi-950/70 dark:text-upi-300"
-                                  : "bg-tech-100 text-tech-700 dark:bg-tech-950/70 dark:text-tech-300"
-                              }`}
-                            >
-                              {log.actor_role === "superadmin"
-                                ? "SUPERADMIN"
-                                : `ADMIN KELAS ${log.actor_rombel || "?"}`}
-                            </span>
-                            <span className="font-mono font-bold uppercase text-slate-500">
-                              {log.action} • {log.target_table}
-                            </span>
-                          </div>
-                          <p className="font-bold text-sm text-slate-900 dark:text-white">
-                            {log.target_label}
-                          </p>
-                          <p className="text-slate-500 dark:text-slate-400">
-                            Oleh <span className="font-mono">{log.actor_email}</span>
-                            {log.details ? ` — ${log.details}` : ""}
-                          </p>
-                        </div>
-                        <span className="shrink-0 font-mono text-[11px] text-slate-400">
-                          {new Date(log.created_at).toLocaleString("id-ID", {
-                            day: "2-digit",
-                            month: "short",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                      </div>
-                    ))}
-                </div>
-              )}
-            </div>
-          </div>
+          <AdminActivityTab
+            admins={initialAdmins}
+            activityLogs={activityLogs}
+          />
         )}
+        </div>
       </div>
 
       {/* Delete Confirmation Modal */}
       {pendingDelete && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="confirm-delete-title"
-          onClick={() => !deleting && setPendingDelete(null)}
-          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl"
-          >
-            <div className="w-11 h-11 rounded-2xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center mb-4">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
-            <h3
-              id="confirm-delete-title"
-              className="text-lg font-extrabold text-slate-900 dark:text-white"
-            >
-              Konfirmasi Hapus Data
-            </h3>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Apakah kamu yakin ingin menghapus{" "}
-              <strong className="text-slate-900 dark:text-white">
-                {pendingDelete.label}
-              </strong>
-              ? Tindakan ini bersifat permanen dan tidak dapat dibatalkan.
-            </p>
-            <div className="mt-6 flex items-center justify-end gap-2.5">
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={() => setPendingDelete(null)}
-                className="px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={confirmDeleteRow}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 inline-flex items-center gap-1.5"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>{deleting ? "Menghapus..." : "Ya, Hapus Permanen"}</span>
-              </button>
-            </div>
-          </div>
-        </div>
+        <AdminDeleteModal
+          label={pendingDelete.label}
+          deleting={deleting}
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={confirmDeleteRow}
+        />
       )}
     </div>
   );

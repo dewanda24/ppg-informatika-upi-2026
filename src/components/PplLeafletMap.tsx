@@ -24,6 +24,7 @@ export default function PplLeafletMap({
 
   useEffect(() => {
     let isMounted = true;
+    const markers = markersRef.current;
 
     async function initMap() {
       if (!containerRef.current || mapRef.current) return;
@@ -107,7 +108,7 @@ export default function PplLeafletMap({
             </div>`
           );
 
-        markersRef.current.set(school.id, marker);
+        markers.set(school.id, marker);
         boundsPoints.push([school.latitude, school.longitude]);
       });
 
@@ -126,7 +127,7 @@ export default function PplLeafletMap({
         mapRef.current.remove();
         mapRef.current = null;
       }
-      markersRef.current.clear();
+      markers.clear();
     };
   }, [schools, members]);
 

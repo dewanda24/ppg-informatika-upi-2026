@@ -1,8 +1,8 @@
 <div align="center">
 
-# SYNTAX '26 — PPG Prajabatan Informatika UPI
+# SYNTAX '26 — PPG Calon Guru Informatika dan PPLG UPI
 
-**Website Resmi Angkatan PPG Prajabatan Jurusan Informatika & PPLG**
+**Website Resmi Angkatan PPG Calon Guru Informatika dan PPLG**
 **Gelombang 2 Tahun 2026/2027 • Sekolah Pascasarjana Universitas Pendidikan Indonesia**
 *(Kelas A & Kelas B — Bumi Siliwangi, Bandung)*
 
@@ -24,7 +24,7 @@
 
 ## Tentang Proyek
 
-**SYNTAX '26** (*Synergy of Tech & Educators*) adalah platform web **Hybrid** untuk angkatan PPG Prajabatan Informatika Gelombang 2 (2026/2027) Universitas Pendidikan Indonesia. Website ini menggabungkan tiga peran sekaligus:
+**SYNTAX '26** (*Synergy of Tech & Educators*) adalah platform web **Hybrid** untuk angkatan PPG Calon Guru Informatika dan PPLG Gelombang 2 (2026/2027) Universitas Pendidikan Indonesia. Website ini menggabungkan tiga peran sekaligus:
 
 1. **Hub Akademik Harian** — Jadwal kuliah Semester 1 untuk **Kelas A & Kelas B**, widget *Jadwal Hari Ini* otomatis di Beranda, papan pengumuman, dan akses cepat portal LMS & arsip internal.
 2. **Digital Yearbook & Dokumentasi** — Direktori 49 mahasiswa Kelas A & B, apresiasi Dosen UPI, Fasilitator & Guru Pamong, peta interaktif sebaran PPL, linimasa perjalanan 2 semester, galeri momen, dan dinding kesan pesan.
@@ -149,7 +149,7 @@ Repository ini menjaga privasi seluruh sivitas angkatan dengan ketat:
 
 <div align="center">
 
-Dibuat dengan semangat kolaborasi oleh **PPG Prajabatan Informatika Gel. 2 (2026/2027) — UPI**
+Dibuat dengan semangat kolaborasi oleh **PPG Calon Guru Informatika dan PPLG Gel. 2 (2026/2027) — UPI**
 Lisensi [MIT](LICENSE)
 
 </div>
