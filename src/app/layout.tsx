@@ -5,6 +5,8 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { AnnouncementHub } from "@/components/AnnouncementHub";
+import { SeasonalOverlay } from "@/components/SeasonalOverlay";
+import { SmoothScroll } from "@/components/SmoothScroll";
 import { getPublicNotices, getSiteSettings } from "@/lib/data";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -82,6 +84,8 @@ export default async function RootLayout({
       </head>
       <body className="font-sans min-h-screen flex flex-col">
         <ThemeProvider>
+          <SmoothScroll />
+          <SeasonalOverlay />
           <Navbar siteName={settings.site_name} notices={publicNotices} />
           <AnnouncementHub notices={publicNotices} />
           <main className="flex-1">{children}</main>

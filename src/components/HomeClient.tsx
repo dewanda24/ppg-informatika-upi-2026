@@ -31,6 +31,7 @@ import {
 } from "./MotionPrimitives";
 import { InstitutionalLogos } from "./InstitutionalLogos";
 import { AnnouncementCard } from "./AnnouncementCard";
+import { SeasonalHeroBanner } from "./SeasonalOverlay";
 import { WEEK_RANGES, toIsoDate } from "./AcademicCalendarWidget";
 import { usePreferredRombel } from "@/lib/rombel-pref";
 import { getAnnouncementScheduleState } from "@/lib/announcements";
@@ -480,6 +481,7 @@ export function HomeClient({
       ================================================================ */}
       <section
         ref={heroRef}
+        data-seasonal-dark-hero="true"
         className="relative min-h-[85svh] sm:min-h-[90vh] flex items-center justify-center pt-20 pb-14 sm:pt-24 sm:pb-20 overflow-hidden bg-slate-950"
       >
         {/* Background Class Photo with Parallax */}
@@ -516,6 +518,9 @@ export function HomeClient({
           style={{ opacity: contentOpacity }}
           className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center"
         >
+          {/* Seasonal Christmas / New Year Pill */}
+          <SeasonalHeroBanner />
+
           {/* Active Phase Pill */}
           <motion.div
             initial={{ opacity: 0, y: -12 }}

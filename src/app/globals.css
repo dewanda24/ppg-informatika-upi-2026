@@ -3,8 +3,21 @@
 @tailwind utilities;
 
 @layer base {
-  html {
+  html:not(.lenis) {
     scroll-behavior: smooth;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
   }
 
   body {
@@ -63,6 +76,25 @@
   .animate-marquee {
     animation: none;
   }
+  .seasonal-bulb {
+    animation: none !important;
+  }
+}
+
+@keyframes seasonal-twinkle {
+  0%,
+  100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.38;
+    transform: scale(0.84);
+  }
+}
+
+.seasonal-bulb {
+  animation: seasonal-twinkle 2.4s ease-in-out infinite;
 }
 
 /* Custom scrollbar */

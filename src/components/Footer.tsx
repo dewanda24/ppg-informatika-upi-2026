@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Terminal, Instagram, Mail, ShieldCheck, MapPin } from "lucide-react";
 import type { SiteSettings } from "@/types/database";
 import { InstitutionalLogos } from "./InstitutionalLogos";
+import { SeasonalFooterNote } from "./SeasonalOverlay";
 
 export function Footer({ settings }: { settings: SiteSettings }) {
   const pathname = usePathname();
@@ -140,7 +141,9 @@ export function Footer({ settings }: { settings: SiteSettings }) {
           </div>
         </div>
 
-        <div className="mt-10 pt-6 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+        <div className="mt-10">
+          <SeasonalFooterNote />
+          <div className="pt-6 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           <p>
             &copy; {settings.footer_copyright || "2026–2027"} {settings.site_name} •{" "}
             {settings.university}
@@ -161,6 +164,7 @@ export function Footer({ settings }: { settings: SiteSettings }) {
                 "oleh Calon Guru Informatika dan PPLG Bumi Siliwangi"}
             </span>
           </p>
+          </div>
         </div>
       </div>
     </footer>

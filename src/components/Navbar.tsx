@@ -26,6 +26,12 @@ import {
 } from "lucide-react";
 import { useTheme } from "./ThemeProvider";
 import { NoticeBellButton } from "./AnnouncementHub";
+import {
+  SeasonalFairyLights,
+  SeasonalLogoAccent,
+  SeasonalToggleButton,
+} from "./SeasonalOverlay";
+import { useSeasonalState } from "@/lib/seasonal";
 import type { AcademicAnnouncement } from "@/types/database";
 
 interface SubItem {
@@ -95,6 +101,7 @@ export function Navbar({
 }) {
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
+  const { enabled: seasonEnabled, mode: seasonMode } = useSeasonalState();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<
     "angkatan" | "perjalanan" | "tools" | null
@@ -141,21 +148,29 @@ export function Navbar({
   const isPerjalananActive = PERJALANAN_MENU.some((i) => pathname?.startsWith(i.href));
   const isToolsActive = TOOLS_MENU.some((i) => pathname?.startsWith(i.href));
 
+  const progressBarGradient =
+    seasonEnabled && seasonMode === "christmas"
+      ? "from-upi-600 via-emerald-600 to-amber-400"
+      : seasonEnabled && seasonMode === "newyear"
+      ? "from-tech-500 via-amber-400 to-upi-400"
+      : "from-upi-600 via-upi-500 to-amber-500";
+
   return (
     <>
       <header ref={navRef} className="fixed top-0 inset-x-0 z-50">
         {/* Scroll progress bar */}
         <motion.div
           style={{ scaleX }}
-          className="h-[3px] bg-gradient-to-r from-upi-600 via-upi-500 to-amber-500 origin-left"
+          className={`h-[3px] bg-gradient-to-r ${progressBarGradient} origin-left`}
         />
 
         <div className="bg-white/90 dark:bg-slate-950/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
             {/* Brand Logo */}
             <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-upi-600 to-upi-800 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
+              <div className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-upi-600 to-upi-800 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
                 <Terminal className="w-4 h-4" />
+                <SeasonalLogoAccent />
               </div>
               <div className="leading-tight min-w-0">
                 <span className="block font-extrabold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white">
@@ -436,6 +451,10 @@ export function Navbar({
 
               <NoticeBellButton notices={notices} />
 
+              <div className="hidden sm:inline-flex">
+                <SeasonalToggleButton variant="icon" />
+              </div>
+
               <button
                 type="button"
                 onClick={toggleTheme}
@@ -461,6 +480,7 @@ export function Navbar({
             </div>
           </div>
         </div>
+        <SeasonalFairyLights />
       </header>
 
       {/* Slide-Up / Drawer Menu for Mobile & Tablet */}
@@ -598,7 +618,9 @@ export function Navbar({
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex gap-2">
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                  <SeasonalToggleButton variant="menu" />
+                  <div className="flex gap-2">
                   <Link
                     href="/submit"
                     className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold bg-upi-600 text-white"
@@ -613,6 +635,7 @@ export function Navbar({
                     <ShieldCheck className="w-4 h-4" />
                     <span>Admin</span>
                   </Link>
+                  </div>
                 </div>
               </div>
             </motion.div>
