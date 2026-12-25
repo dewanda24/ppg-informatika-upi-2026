@@ -210,3 +210,22 @@ export interface GuestbookEntry {
   status: ModerationStatus;
   created_at?: string;
 }
+
+export type FaqCategory =
+  | "PPG Umum"
+  | "Perkuliahan"
+  | "Administrasi UPI"
+  | "LMS & Tugas"
+  | "PPL 1 & 2";
+
+export interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+  category: FaqCategory;
+  helpful_url?: string | null;
+  is_pinned: boolean;
+  sort_order: number;
+  created_by?: string | null;
+  created_at?: string;
+}

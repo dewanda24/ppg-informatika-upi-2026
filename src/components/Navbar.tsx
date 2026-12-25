@@ -23,6 +23,7 @@ import {
   Image as ImageIcon,
   MessageSquareHeart,
   Puzzle,
+  HelpCircle,
 } from "lucide-react";
 import { useTheme } from "./ThemeProvider";
 import { NoticeBellButton } from "./AnnouncementHub";
@@ -89,6 +90,12 @@ const TOOLS_MENU: SubItem[] = [
     label: "Peta Tugas LMS",
     desc: "Ekstensi Chrome/Edge untuk LMS Ruang GTK",
     icon: Puzzle,
+  },
+  {
+    href: "/faq",
+    label: "Pusat Bantuan & FAQ",
+    desc: "Jawaban cepat seputar PPG, LMS & PPL",
+    icon: HelpCircle,
   },
 ];
 
@@ -385,6 +392,19 @@ export function Navbar({
                 className="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
                 <ShieldCheck className="w-4 h-4" />
+              </Link>
+
+              <Link
+                href="/faq"
+                title="Pusat Bantuan & FAQ"
+                aria-label="Pusat Bantuan & FAQ"
+                className={`hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-colors ${
+                  pathname?.startsWith("/faq")
+                    ? "border-upi-300 bg-upi-50 text-upi-600 dark:border-upi-800 dark:bg-upi-950/60 dark:text-upi-400"
+                    : "border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                }`}
+              >
+                <HelpCircle className="w-4 h-4" />
               </Link>
 
               <NoticeBellButton notices={notices} />

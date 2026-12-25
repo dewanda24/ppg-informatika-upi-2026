@@ -1,6 +1,7 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   MOCK_ANNOUNCEMENTS,
+  MOCK_FAQ_ITEMS,
   MOCK_GALLERY,
   MOCK_GUESTBOOK,
   MOCK_MEMBERS,
@@ -14,6 +15,7 @@ import {
 import type {
   AcademicAnnouncement,
   AcademicSchedule,
+  FaqItem,
   GalleryItem,
   GuestbookEntry,
   Member,
@@ -244,4 +246,22 @@ export async function getApprovedGuestbook(): Promise<GuestbookEntry[]> {
     return [];
   }
   return data as GuestbookEntry[];
+}
+
+export async function getFaqItems(): Promise<FaqItem[]> {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return MOCK_FAQ_ITEMS;
+
+  const { data, error } = await supabase
+    .from("faq_items")
+    .select("*")
+    .order("is_pinned", { ascending: false })
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  if (error || !data) {
+    console.error("[data] Gagal memuat faq_items:", error?.message);
+    return [];
+  }
+  return data as FaqItem[];
 }

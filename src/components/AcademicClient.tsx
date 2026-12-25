@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Calendar,
@@ -16,6 +17,7 @@ import {
   Loader2,
   ChevronDown,
   Download,
+  HelpCircle,
 } from "lucide-react";
 import { FadeIn, PageHeader } from "./MotionPrimitives";
 import { GroupedQuickLinks } from "./ImportantLinksDirectory";
@@ -643,6 +645,28 @@ export function AcademicClient({
                     </div>
                   </div>
                 )}
+
+                <Link
+                  href="/faq"
+                  className="glass-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-upi-300 dark:hover:border-upi-700 transition-colors group"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-upi-50 dark:bg-upi-950/70 text-upi-600 dark:text-upi-400 flex items-center justify-center shrink-0">
+                      <HelpCircle className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-upi-600 dark:group-hover:text-upi-400 transition-colors">
+                        Pusat Bantuan &amp; FAQ
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        Bingung soal kode, LMS, .ics, atau PPL?
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-bold text-upi-600 dark:text-upi-400 shrink-0">
+                    Buka →
+                  </span>
+                </Link>
               </div>
             </div>
           </div>

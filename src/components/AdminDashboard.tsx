@@ -31,6 +31,7 @@ import {
   Sun,
   Moon,
   CheckCircle2,
+  HelpCircle,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/image-compress";
@@ -40,6 +41,7 @@ import { ADMIN_INPUT_CLS, ADMIN_LABEL_CLS } from "./admin/shared";
 import { AdminDeleteModal } from "./admin/AdminDeleteModal";
 import { AdminActivityTab } from "./admin/AdminActivityTab";
 import { AdminAnnouncementsPanel } from "./admin/AdminAnnouncementsPanel";
+import { AdminFaqPanel } from "./admin/AdminFaqPanel";
 import { AdminOverviewTab } from "./admin/AdminOverviewTab";
 import type {
   AcademicAnnouncement,
@@ -48,6 +50,7 @@ import type {
   AdminRole,
   AdminUserProfile,
   DayOfWeek,
+  FaqItem,
   GalleryCategory,
   GalleryItem,
   GalleryRombel,
@@ -73,6 +76,7 @@ type AdminTab =
   | "timeline"
   | "mentors"
   | "gallery"
+  | "faq"
   | "members"
   | "activity";
 
@@ -92,6 +96,7 @@ interface AdminDashboardProps {
   initialAnnouncements: AcademicAnnouncement[];
   initialMentors: Mentor[];
   initialGallery: GalleryItem[];
+  initialFaqItems: FaqItem[];
   initialActivityLogs: AdminActivityLog[];
   initialAdmins: AdminUserProfile[];
 }
@@ -112,6 +117,7 @@ export function AdminDashboard({
   initialAnnouncements,
   initialMentors,
   initialGallery,
+  initialFaqItems,
   initialActivityLogs,
   initialAdmins,
 }: AdminDashboardProps) {
@@ -133,6 +139,7 @@ export function AdminDashboard({
     useState<AcademicAnnouncement[]>(initialAnnouncements);
   const [mentors, setMentors] = useState<Mentor[]>(initialMentors);
   const [gallery, setGallery] = useState<GalleryItem[]>(initialGallery);
+  const [faqItems, setFaqItems] = useState<FaqItem[]>(initialFaqItems);
   const [activityLogs, setActivityLogs] =
     useState<AdminActivityLog[]>(initialActivityLogs);
 
@@ -256,7 +263,8 @@ export function AdminDashboard({
       | "academic_schedules"
       | "academic_announcements"
       | "mentors"
-      | "gallery_items";
+      | "gallery_items"
+      | "faq_items";
     id: string;
     label: string;
   } | null>(null);
@@ -447,7 +455,8 @@ export function AdminDashboard({
       | "academic_schedules"
       | "academic_announcements"
       | "mentors"
-      | "gallery_items",
+      | "gallery_items"
+      | "faq_items",
     id: string
   ) => {
     let label = "data ini";
@@ -469,6 +478,8 @@ export function AdminDashboard({
       label = mentors.find((x) => x.id === id)?.full_name || "pembimbing ini";
     else if (table === "gallery_items")
       label = gallery.find((x) => x.id === id)?.title || "foto galeri ini";
+    else if (table === "faq_items")
+      label = faqItems.find((x) => x.id === id)?.question || "pertanyaan FAQ ini";
 
     setPendingDelete({ table, id, label });
   };
@@ -509,6 +520,7 @@ export function AdminDashboard({
         setAnnouncements((p) => p.filter((x) => x.id !== id));
       if (table === "mentors") setMentors((p) => p.filter((x) => x.id !== id));
       if (table === "gallery_items") setGallery((p) => p.filter((x) => x.id !== id));
+      if (table === "faq_items") setFaqItems((p) => p.filter((x) => x.id !== id));
       void logActivity("delete", table, pendingDelete.label);
       notify("Data berhasil dihapus.");
     } finally {
@@ -1098,6 +1110,13 @@ export function AdminDashboard({
       description: "Unggah dokumentasi kegiatan multi-foto dengan auto-kompres WebP.",
       group: "Konten & Akademik",
       icon: ImageIcon,
+    },
+    {
+      id: "faq",
+      label: "FAQ & Bantuan",
+      description: "Kelola panduan & tanya-jawab umum untuk halaman /faq.",
+      group: "Konten & Akademik",
+      icon: HelpCircle,
     },
     {
       id: "members",
@@ -2644,6 +2663,22 @@ export function AdminDashboard({
               })}
             </div>
           </div>
+        )}
+
+        {/* ============================================================
+            TAB FAQ & PUSAT BANTUAN
+        ============================================================ */}
+        {tab === "faq" && (
+          <AdminFaqPanel
+            isDemoMode={isDemoMode}
+            isSuperadmin={isSuperadmin}
+            userId={userId}
+            faqItems={faqItems}
+            setFaqItems={setFaqItems}
+            logActivity={logActivity}
+            notify={notify}
+            onRequestDelete={(id) => deleteRow("faq_items", id)}
+          />
         )}
 
         {/* ============================================================

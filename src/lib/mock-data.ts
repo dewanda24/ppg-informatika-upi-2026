@@ -1,6 +1,7 @@
 import type {
   AcademicAnnouncement,
   AcademicSchedule,
+  FaqItem,
   GalleryItem,
   GuestbookEntry,
   Member,
@@ -578,5 +579,68 @@ export const MOCK_GUESTBOOK: GuestbookEntry[] = [
       "Bangga bisa belajar bareng teman-teman hebat di Bumi Siliwangi. Mari kita ciptakan banyak karya dan modul ajar Informatika yang bermanfaat!",
     status: "approved",
     created_at: "2026-12-10T09:15:00+07:00",
+  },
+];
+
+export const MOCK_FAQ_ITEMS: FaqItem[] = [
+  {
+    id: "faq-1",
+    question: "Apa beda Kode Akses /submit dan Kode Akses Drive Internal?",
+    answer:
+      "Keduanya sengaja dipisahkan demi keamanan arsip:\n1. Kode Akses /submit dipakai khusus untuk melengkapi Profil Anggota atau mengirim Karya/Modul.\n2. Kode Akses Drive Internal dipakai khusus untuk membuka tautan Google Drive arsip materi & dokumentasi kelas di halaman Info Akademik.\n3. Tab Kesan & Pesan (/submit?tab=guestbook) terbuka tanpa kode bagi Dosen UPI, Guru Pamong, dan tamu (tetap dimoderasi Admin sebelum tayang).",
+    category: "PPG Umum",
+    helpful_url: "/submit",
+    is_pinned: true,
+    sort_order: 1,
+  },
+  {
+    id: "faq-2",
+    question: "Bagaimana cara memperbarui profil tanpa membuat data duplikat?",
+    answer:
+      "Buka menu Kirim Data (/submit), masukkan kode akses /submit, lalu pilih mode \"Lengkapi / Update Profil Saya (Anti-Duplikat)\". Pilih kelas dan namamu dari daftar, isi perubahan atau unggah foto baru, lalu kirim. Admin akan menggabungkan pembaruan ke kartu profilmu yang lama.",
+    category: "PPG Umum",
+    helpful_url: "/submit",
+    is_pinned: true,
+    sort_order: 2,
+  },
+  {
+    id: "faq-3",
+    question: "Bagaimana cara memasukkan jadwal kuliah ke Google Calendar atau Apple Calendar?",
+    answer:
+      "Buka Info Akademik (/academic), pilih Kelas A atau Kelas B, lalu klik tombol \"Ekspor .ics\". File kalender otomatis hanya memasukkan sesi kuliah aktif dan melewati Libur Nasional, PPL 1, UTS, serta UAS.",
+    category: "Perkuliahan",
+    helpful_url: "/academic",
+    is_pinned: true,
+    sort_order: 10,
+  },
+  {
+    id: "faq-4",
+    question: "Portal apa saja yang wajib dikenal untuk urusan administrasi UPI?",
+    answer:
+      "Beberapa portal utama:\n• Mandala (mandala.upi.edu) untuk SSO terpadu\n• SPOT UPI (spot.upi.edu) untuk pembelajaran daring\n• Portal Mahasiswa (student.upi.edu) untuk KRS & nilai\n• E-Form (e-form.upi.edu) untuk layanan surat akademik\nSeluruh tautan lengkap tersedia di bagian Tautan Penting halaman Info Akademik.",
+    category: "Administrasi UPI",
+    helpful_url: "/academic",
+    is_pinned: false,
+    sort_order: 20,
+  },
+  {
+    id: "faq-5",
+    question: "Bagaimana cara menggunakan ekstensi Peta Tugas LMS?",
+    answer:
+      "Unduh file .zip di halaman Peta LMS (/peta-tugas-lms), ekstrak ke folder tetap, buka chrome://extensions/ di Chrome/Edge desktop, aktifkan Developer mode, lalu klik \"Load unpacked\". Data tersimpan 100% lokal di browser.",
+    category: "LMS & Tugas",
+    helpful_url: "/peta-tugas-lms",
+    is_pinned: true,
+    sort_order: 30,
+  },
+  {
+    id: "faq-6",
+    question: "Kapan PPL 1 dimulai dan di mana mengecek sekolah mitra serta DPL?",
+    answer:
+      "PPL 1 dimulai Senin, 4 Januari 2027. Cek nama sekolah, jenjang (SMK/SMA/SMP), nama mahasiswa, filter DPL, hingga rute Google Maps di halaman Peta Sebaran PPL.",
+    category: "PPL 1 & 2",
+    helpful_url: "/ppl-map",
+    is_pinned: true,
+    sort_order: 40,
   },
 ];

@@ -11,6 +11,7 @@ const PUBLIC_ROUTES = [
   { path: "/gallery", priority: 0.7, changeFrequency: "weekly" as const },
   { path: "/guestbook", priority: 0.6, changeFrequency: "weekly" as const },
   { path: "/peta-tugas-lms", priority: 0.7, changeFrequency: "monthly" as const },
+  { path: "/faq", priority: 0.8, changeFrequency: "weekly" as const },
   { path: "/submit", priority: 0.6, changeFrequency: "monthly" as const },
 ];
 

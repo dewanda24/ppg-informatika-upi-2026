@@ -5,6 +5,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { AdminDashboard } from "@/components/AdminDashboard";
 import {
   MOCK_ANNOUNCEMENTS,
+  MOCK_FAQ_ITEMS,
   MOCK_GALLERY,
   MOCK_GUESTBOOK,
   MOCK_MEMBERS,
@@ -21,6 +22,7 @@ import type {
   AdminActivityLog,
   AdminRole,
   AdminUserProfile,
+  FaqItem,
   GalleryItem,
   GuestbookEntry,
   Member,
@@ -53,6 +55,7 @@ export default async function AdminPage() {
         initialAnnouncements={MOCK_ANNOUNCEMENTS}
         initialMentors={MOCK_MENTORS}
         initialGallery={MOCK_GALLERY}
+        initialFaqItems={MOCK_FAQ_ITEMS}
         initialActivityLogs={[]}
         initialAdmins={[]}
       />
@@ -98,6 +101,7 @@ export default async function AdminPage() {
     announcementsRes,
     mentorsRes,
     galleryRes,
+    faqRes,
     activityLogsRes,
     adminsRes,
   ] = await Promise.all([
@@ -114,6 +118,11 @@ export default async function AdminPage() {
     supabase.from("academic_announcements").select("*").order("published_at", { ascending: false }),
     supabase.from("mentors").select("*").order("sort_order", { ascending: true }),
     supabase.from("gallery_items").select("*").order("created_at", { ascending: false }),
+    supabase
+      .from("faq_items")
+      .select("*")
+      .order("is_pinned", { ascending: false })
+      .order("sort_order", { ascending: true }),
     isSuperadmin
       ? supabase
           .from("admin_activity_logs")
@@ -159,6 +168,7 @@ export default async function AdminPage() {
       initialAnnouncements={(announcementsRes.data as AcademicAnnouncement[]) || []}
       initialMentors={(mentorsRes.data as Mentor[]) || []}
       initialGallery={(galleryRes.data as GalleryItem[]) || []}
+      initialFaqItems={(faqRes.data as FaqItem[]) || []}
       initialActivityLogs={(activityLogsRes.data as AdminActivityLog[]) || []}
       initialAdmins={(adminsRes.data as AdminUserProfile[]) || []}
     />
