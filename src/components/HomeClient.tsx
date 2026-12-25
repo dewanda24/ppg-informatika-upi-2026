@@ -768,7 +768,7 @@ export function HomeClient({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1.5">
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-upi-100 text-upi-800 dark:bg-upi-950/80 dark:text-upi-300 border border-upi-200/70 dark:border-upi-800/60">
-                      Ekstensi Baru · v1.0.0 Beta
+                      Update Terbaru · {PETA_TUGAS_LMS_DOWNLOAD.versionLabel}
                     </span>
                     <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                       Gratis · Chrome/Edge Desktop

@@ -16,6 +16,7 @@ import {
   ExternalLink,
   FolderArchive,
   FolderDown,
+  Github,
   HelpCircle,
   KeyRound,
   Layers,
@@ -37,6 +38,10 @@ import { PETA_TUGAS_LMS_DOWNLOAD } from "@/lib/downloads";
 const DOWNLOAD_URL = PETA_TUGAS_LMS_DOWNLOAD.url;
 const FILE_NAME = PETA_TUGAS_LMS_DOWNLOAD.fileName;
 const FILE_SIZE = PETA_TUGAS_LMS_DOWNLOAD.sizeLabel;
+const VERSION = PETA_TUGAS_LMS_DOWNLOAD.version;
+const VERSION_LABEL = PETA_TUGAS_LMS_DOWNLOAD.versionLabel;
+const REPO_URL = PETA_TUGAS_LMS_DOWNLOAD.repoUrl;
+const ISSUES_URL = PETA_TUGAS_LMS_DOWNLOAD.issuesUrl;
 
 type GuideTab = "pasang" | "pakai";
 
@@ -317,6 +322,124 @@ const SECURITY_POINTS = [
   },
 ];
 
+const CHANGELOG_ITEMS = [
+  {
+    icon: FolderDown,
+    text: (
+      <>
+        Perbaiki unduhan &amp; indeks PDF dari CDN resmi Ruang GTK (
+        <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px] break-all">
+          storage.googleapis.com/guru-lms-gtk-content-cdn-production
+        </code>
+        ,{" "}
+        <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px] break-all">
+          canvas-belajar-attachment-production
+        </code>
+        , dan{" "}
+        <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">
+          cdndata.appgtk.id
+        </code>
+        ) serta CORS fetch.
+      </>
+    ),
+  },
+  {
+    icon: ShieldCheck,
+    text: (
+      <>
+        Perbaiki decode{" "}
+        <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">
+          &amp;amp;
+        </code>{" "}
+        pada URL lampiran, stripping parameter embedded/wrap file Canvas, dan
+        deteksi tautan <em>signed URL</em> kedaluwarsa.
+      </>
+    ),
+  },
+  {
+    icon: Network,
+    text: (
+      <>
+        Desain ulang <strong>Peta Materi ↔ Tugas</strong> (mode{" "}
+        <strong>Alur Rapi</strong> &amp; <strong>Graf Panah</strong> dengan{" "}
+        <em>hover focus</em>, filter jenis relasi, dan pencarian cepat).
+      </>
+    ),
+  },
+  {
+    icon: Layers,
+    text: (
+      <>
+        Dukungan deteksi topik/tahap pola desimal (
+        <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">
+          1.1, 2.1, 3.1
+        </code>
+        ), pairing otomatis jadi <strong>Sumber Wajib</strong>, &amp; badge jujur
+        untuk tugas mandiri tanpa file LK.
+      </>
+    ),
+  },
+  {
+    icon: RefreshCw,
+    text: (
+      <>
+        Perbaikan hotfix <strong>Sync dashboard</strong> &amp; banner sync 1 baris
+        yang lebih ringkas.
+      </>
+    ),
+  },
+];
+
+const UPDATE_STEPS = [
+  {
+    step: 1,
+    text: (
+      <>
+        Download &amp; ekstrak{" "}
+        <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px] break-all">
+          {FILE_NAME}
+        </code>
+        , timpa isi folder ekstensi lama.
+      </>
+    ),
+  },
+  {
+    step: 2,
+    text: (
+      <>
+        Buka{" "}
+        <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">
+          chrome://extensions/
+        </code>{" "}
+        → klik <strong>Reload (↻)</strong> pada “Peta Tugas LMS” dan setujui
+        jika muncul permintaan izin <strong>domain CDN baru</strong> (maupun
+        izin baru{" "}
+        <code className="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">
+          alarms
+        </code>{" "}
+        /{" "}
+        <code className="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">
+          notifications
+        </code>
+        ).
+      </>
+    ),
+  },
+  {
+    step: 3,
+    text: (
+      <>
+        Refresh tab Dashboard → klik <strong>“Sync dari Tab LMS”</strong>, lalu
+        klik <strong>“Petakan Ulang”</strong> jika membuka kursus pola{" "}
+        <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">
+          1.1 / 1.2
+        </code>{" "}
+        seperti PPL Terbimbing (catatan, draf, &amp; PDF lokal tetap aman).
+      </>
+    ),
+  },
+];
+
 const FAQ_ITEMS = [
   {
     q: "Apakah perlu install Node.js atau coding?",
@@ -336,7 +459,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Bagaimana cara update versi baru nanti?",
-    a: "Download file .zip versi terbaru, timpa isi folder ekstensi lama, lalu klik ikon Reload (↻) di chrome://extensions/. Seluruh data, catatan, dan draf yang tersimpan di browser tetap aman.",
+    a: `Download ${FILE_NAME}, ekstrak lalu timpa isi folder ekstensi lama, kemudian klik Reload (↻) pada “Peta Tugas LMS” di chrome://extensions/ dan setujui jika muncul permintaan izin domain CDN baru (maupun alarms / notifications). Setelah itu refresh tab Dashboard, klik “Sync dari Tab LMS”, lalu klik “Petakan Ulang” jika membuka kursus pola 1.1 / 1.2 seperti PPL Terbimbing — seluruh catatan, draf, dan PDF lokal tetap aman.`,
   },
 ];
 
@@ -408,7 +531,7 @@ export function PetaTugasLmsClient() {
                 className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-semibold bg-upi-50 text-upi-700 border border-upi-200/90 dark:bg-upi-950/60 dark:text-upi-300 dark:border-upi-800/60 mb-4"
               >
                 <Puzzle className="w-3.5 h-3.5 shrink-0" />
-                <span>v1.0.0 Beta · Gratis · Chrome/Edge Desktop</span>
+                <span>{VERSION_LABEL} · Gratis · Chrome/Edge Desktop</span>
               </motion.div>
 
               <motion.h1
@@ -496,7 +619,7 @@ export function PetaTugasLmsClient() {
                   <div className="flex items-center justify-between gap-2">
                     <dt className="text-slate-500 dark:text-slate-400">Versi</dt>
                     <dd className="font-mono font-bold text-slate-900 dark:text-white">
-                      v1.0.0 Beta
+                      {VERSION_LABEL}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">
@@ -521,6 +644,21 @@ export function PetaTugasLmsClient() {
                     <dt className="text-slate-500 dark:text-slate-400">Penyimpanan</dt>
                     <dd className="font-mono font-semibold text-slate-900 dark:text-white">
                       Lokal di Browser
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-slate-500 dark:text-slate-400">Repositori</dt>
+                    <dd>
+                      <a
+                        href={REPO_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-mono font-semibold text-upi-600 dark:text-upi-400 hover:underline"
+                      >
+                        <Github className="w-3.5 h-3.5 shrink-0" />
+                        <span>GitHub</span>
+                        <ExternalLink className="w-3 h-3 shrink-0" />
+                      </a>
                     </dd>
                   </div>
                 </dl>
@@ -581,6 +719,109 @@ export function PetaTugasLmsClient() {
               );
             })}
           </StaggerContainer>
+        </section>
+
+        {/* ================================================================
+            2.5 CATATAN RILIS v1.2.4 & CARA UPDATE PENGGUNA LAMA
+        ================================================================ */}
+        <section id="rilis-terbaru" className="scroll-mt-24">
+          <FadeIn>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+              <div className="lg:col-span-7 bento-card p-6 sm:p-7 flex flex-col justify-between">
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                      <span className="text-xs font-mono font-bold uppercase tracking-wider text-upi-600 dark:text-upi-400">
+                        Catatan Rilis
+                      </span>
+                      <h2 className="mt-1 text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
+                        Apa yang baru di v{VERSION}
+                      </h2>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60">
+                      <Sparkles className="w-3 h-3" />
+                      {VERSION_LABEL}
+                    </span>
+                  </div>
+
+                  <ul className="space-y-3">
+                    {CHANGELOG_ITEMS.map((item, idx) => {
+                      const Icon = item.icon;
+                      return (
+                        <li
+                          key={idx}
+                          className="flex items-start gap-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed"
+                        >
+                          <span className="w-7 h-7 rounded-lg bg-upi-50 text-upi-600 dark:bg-upi-950/70 dark:text-upi-300 flex items-center justify-center shrink-0 mt-0.5">
+                            <Icon className="w-3.5 h-3.5" />
+                          </span>
+                          <span>{item.text}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+
+                <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-slate-500 dark:text-slate-400 font-mono">
+                    Manifest update: /extension-version.json
+                  </span>
+                  <a
+                    href={REPO_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 font-semibold text-upi-600 dark:text-upi-400 hover:underline"
+                  >
+                    <Github className="w-3.5 h-3.5" />
+                    <span>dewanda24/Peta-Tugas-LMS</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 glass-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between border-upi-200/80 dark:border-upi-800/60">
+                <div>
+                  <div className="flex items-center gap-2.5 mb-3">
+                    <div className="w-9 h-9 rounded-xl bg-tech-50 text-tech-600 dark:bg-tech-950/70 dark:text-tech-300 flex items-center justify-center shrink-0">
+                      <RefreshCw className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-tech-600 dark:text-tech-400">
+                        Pengguna Lama
+                      </span>
+                      <h3 className="text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
+                        Cara Update untuk Pengguna Lama
+                      </h3>
+                    </div>
+                  </div>
+
+                  <ol className="mt-4 space-y-3.5">
+                    {UPDATE_STEPS.map((item) => (
+                      <li
+                        key={item.step}
+                        className="flex items-start gap-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed"
+                      >
+                        <span className="w-6 h-6 rounded-lg bg-upi-600 text-white font-mono text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+                          {item.step}
+                        </span>
+                        <span>{item.text}</span>
+                      </li>
+                    ))}
+                  </ol>
+
+                  <CopyChip value="chrome://extensions/" />
+                </div>
+
+                <div className="mt-5 pt-4 border-t border-slate-200/70 dark:border-slate-800/80 flex items-start gap-2 text-xs text-emerald-700 dark:text-emerald-300">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    Seluruh catatan, draf jawaban, pengaturan, dan riwayat PDF
+                    lokal tetap aman saat menimpa folder ekstensi.
+                  </span>
+                </div>
+              </div>
+            </div>
+          </FadeIn>
         </section>
 
         {/* ================================================================
@@ -836,7 +1077,7 @@ export function PetaTugasLmsClient() {
               <div className="relative z-10">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-white/10 border border-white/15 text-amber-200">
                   <Layers className="w-3 h-3" />
-                  v1.0.0 Beta · {FILE_SIZE}
+                  {VERSION_LABEL} · {FILE_SIZE}
                 </span>
                 <h3 className="mt-3 text-xl sm:text-2xl font-extrabold">
                   Siap rapikan tugas LMS semester ini?
@@ -874,8 +1115,8 @@ export function PetaTugasLmsClient() {
                 </h3>
                 <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                   Menemukan kendala, link PDF yang tidak terbaca, atau punya ide
-                  fitur baru? Sampaikan lewat grup WhatsApp angkatan atau tinggalkan
-                  catatan di halaman Kesan &amp; Pesan.
+                  fitur baru? Laporkan lewat GitHub Issues, grup WhatsApp
+                  angkatan, atau tinggalkan catatan di halaman Kesan &amp; Pesan.
                 </p>
                 <p className="mt-2.5 text-[11px] font-mono text-slate-500 dark:text-slate-400">
                   Tip: Sertakan screenshot pesan error &amp; nama browser saat
@@ -883,12 +1124,32 @@ export function PetaTugasLmsClient() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
+                <a
+                  href={ISSUES_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-upi-600 hover:bg-upi-700 text-white transition-colors"
+                >
+                  <Bug className="w-3.5 h-3.5" />
+                  <span>Lapor Bug (GitHub Issues)</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+                <a
+                  href={REPO_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-upi-50 text-slate-800 hover:text-upi-700 dark:bg-slate-800 dark:hover:bg-upi-950/60 dark:text-slate-100 dark:hover:text-upi-300 transition-colors"
+                >
+                  <Github className="w-3.5 h-3.5" />
+                  <span>Repo GitHub</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
                 <Link
                   href="/guestbook"
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-upi-50 text-slate-800 hover:text-upi-700 dark:bg-slate-800 dark:hover:bg-upi-950/60 dark:text-slate-100 dark:hover:text-upi-300 transition-colors"
                 >
                   <MessageSquareHeart className="w-3.5 h-3.5" />
-                  <span>Tulis di Kesan &amp; Pesan</span>
+                  <span>Kesan &amp; Pesan</span>
                 </Link>
               </div>
             </div>
