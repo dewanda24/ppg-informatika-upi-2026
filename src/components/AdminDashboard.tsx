@@ -306,6 +306,36 @@ export function AdminDashboard({
     return supabase.storage.from("uploads").getPublicUrl(path).data.publicUrl;
   }
 
+  async function removeStorageFilesByUrls(urls: (string | null | undefined)[]) {
+    if (isDemoMode) return;
+    const supabase = createClient();
+    if (!supabase) return;
+    const marker = "/storage/v1/object/public/uploads/";
+    const paths = Array.from(
+      new Set(
+        urls
+          .map((u) => {
+            if (!u || typeof u !== "string") return "";
+            const idx = u.indexOf(marker);
+            if (idx === -1) return "";
+            const raw = u.slice(idx + marker.length).split("?")[0];
+            try {
+              return decodeURIComponent(raw);
+            } catch {
+              return raw;
+            }
+          })
+          .filter(Boolean)
+      )
+    );
+    if (paths.length === 0) return;
+    try {
+      await supabase.storage.from("uploads").remove(paths);
+    } catch {
+      // non-blocking cleanup
+    }
+  }
+
   // ---- Moderation Handlers ----
   const approveMember = async (m: Member) => {
     if (m.target_member_id) {
@@ -448,10 +478,26 @@ export function AdminDashboard({
     const { table, id } = pendingDelete;
     setDeleting(true);
     try {
+      const filesToDelete: (string | null | undefined)[] = [];
+      if (table === "members") {
+        filesToDelete.push(members.find((x) => x.id === id)?.photo_url);
+      } else if (table === "works") {
+        filesToDelete.push(works.find((x) => x.id === id)?.thumbnail_url);
+      } else if (table === "mentors") {
+        filesToDelete.push(mentors.find((x) => x.id === id)?.photo_url);
+      } else if (table === "gallery_items") {
+        const target = gallery.find((x) => x.id === id);
+        if (target) filesToDelete.push(...getGalleryImages(target));
+      } else if (table === "academic_announcements") {
+        const target = announcements.find((x) => x.id === id);
+        if (target?.media_type === "image") filesToDelete.push(target.media_url);
+      }
+
       if (!isDemoMode) {
         const supabase = createClient()!;
         const { error } = await supabase.from(table).delete().eq("id", id);
         if (error) return notify(`Error: ${error.message}`);
+        void removeStorageFilesByUrls(filesToDelete);
       }
       if (table === "members") setMembers((p) => p.filter((x) => x.id !== id));
       if (table === "works") setWorks((p) => p.filter((x) => x.id !== id));
@@ -476,7 +522,8 @@ export function AdminDashboard({
     e.preventDefault();
     setSavingSettings(true);
     try {
-      let heroUrl = settings.hero_image_url;
+      const prevHeroUrl = settings.hero_image_url;
+      let heroUrl = prevHeroUrl;
       if (heroFile && !isDemoMode) {
         notify("Mengonversi & mengunggah foto kelas...");
         heroUrl = await uploadToStorage(heroFile, "hero", 2000);
@@ -489,6 +536,9 @@ export function AdminDashboard({
           .from("site_settings")
           .upsert({ ...publicSettings, submission_code: "", id: 1 });
         if (error) throw error;
+        if (prevHeroUrl && prevHeroUrl !== heroUrl) {
+          void removeStorageFilesByUrls([prevHeroUrl]);
+        }
 
         if (submission_code && submission_code.trim()) {
           const secretPayload: {
@@ -734,6 +784,7 @@ export function AdminDashboard({
       };
 
       if (editMentorId) {
+        const prevPhoto = mentors.find((m) => m.id === editMentorId)?.photo_url;
         if (!isDemoMode) {
           const supabase = createClient()!;
           const { error } = await supabase
@@ -741,6 +792,9 @@ export function AdminDashboard({
             .update(payload)
             .eq("id", editMentorId);
           if (error) return notify(`Error: ${error.message}`);
+          if (prevPhoto && prevPhoto !== photoUrl) {
+            void removeStorageFilesByUrls([prevPhoto]);
+          }
         }
         setMentors((p) =>
           p.map((m) => (m.id === editMentorId ? { ...m, ...payload } : m))

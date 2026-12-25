@@ -187,7 +187,7 @@ export function AcademicClient({
           setUnlocked(true);
         } else {
           setCodeError(
-            "Kode akses tidak cocok. Silakan cek kode angkatan di grup kelas."
+            "Kode akses Drive internal tidak cocok. Cek kode khusus Drive di grup kelas."
           );
         }
         return;
@@ -200,7 +200,7 @@ export function AcademicClient({
 
       if (error) {
         setCodeError(
-          "Kode akses tidak cocok. Silakan cek kode angkatan di grup kelas."
+          "Kode akses Drive internal tidak cocok. Cek kode khusus Drive di grup kelas."
         );
         return;
       }
@@ -564,7 +564,7 @@ export function AcademicClient({
                     </div>
                     <p className="mt-1.5 text-xs text-amber-800/90 dark:text-amber-300/80 leading-relaxed text-left">
                       Tautan Google Drive kelas disembunyikan dari publik demi menjaga privasi
-                      materi &amp; dokumentasi. Masukkan <strong>Kode Akses Angkatan</strong>{" "}
+                      materi &amp; dokumentasi. Masukkan <strong>Kode Akses Drive Internal</strong>{" "}
                       untuk membukanya.
                     </p>
                     <div className="mt-3 flex gap-2">
@@ -573,7 +573,7 @@ export function AcademicClient({
                         required
                         value={codeInput}
                         onChange={(e) => setCodeInput(e.target.value)}
-                        placeholder="Kode akses angkatan..."
+                        placeholder="Kode akses Drive internal..."
                         className="flex-1 px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
                       />
                       <button
