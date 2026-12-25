@@ -7,6 +7,15 @@ import type { Member, PplSchool } from "@/types/database";
 // Koordinat Kampus UPI Bumi Siliwangi, Bandung
 const UPI_COORDS: [number, number] = [-6.8611, 107.5944];
 
+function escapeHtml(raw: string | null | undefined): string {
+  return String(raw ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 interface PplLeafletMapProps {
   schools: PplSchool[];
   members: Member[];
@@ -65,9 +74,10 @@ export default function PplLeafletMap({
 
       schools.forEach((school) => {
         const assigned = members.filter((m) => m.ppl_school_id === school.id);
+        const badgeText = assigned.length || escapeHtml(school.level[0]);
         const schoolIcon = L.divIcon({
           className: "custom-school-pin",
-          html: `<div style="width:32px;height:32px;border-radius:12px;background:#4f46e5;border:2.5px solid #ffffff;box-shadow:0 6px 14px rgba(79,70,229,0.4);display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:11px;font-family:monospace;">${assigned.length || school.level[0]}</div>`,
+          html: `<div style="width:32px;height:32px;border-radius:12px;background:#4f46e5;border:2.5px solid #ffffff;box-shadow:0 6px 14px rgba(79,70,229,0.4);display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:11px;font-family:monospace;">${badgeText}</div>`,
           iconSize: [32, 32],
           iconAnchor: [16, 16],
         });
@@ -79,29 +89,36 @@ export default function PplLeafletMap({
                 ${assigned
                   .map(
                     (m) =>
-                      `<div style="font-size:12px;color:#1e293b;">• ${m.full_name} <span style="color:#64748b;">(Kelas ${m.rombel})</span></div>`
+                      `<div style="font-size:12px;color:#1e293b;">• ${escapeHtml(m.full_name)} <span style="color:#64748b;">(Kelas ${escapeHtml(m.rombel)})</span></div>`
                   )
                   .join("")}
               </div>`
             : `<div style="margin-top:6px;font-size:11px;color:#64748b;font-style:italic;">Belum ada mahasiswa tertaut.</div>`;
 
         const dplHtml = school.dpl_name
-          ? `<div style="font-size:11px;font-weight:600;color:#0f766e;margin-top:4px;">DPL: ${school.dpl_name}</div>`
+          ? `<div style="font-size:11px;font-weight:600;color:#0f766e;margin-top:4px;">DPL: ${escapeHtml(school.dpl_name)}</div>`
           : "";
-        const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${school.latitude},${school.longitude}`;
-        const routeHtml = `<div style="margin-top:8px;padding-top:6px;border-top:1px solid #e2e8f0;">
+        const lat = Number(school.latitude);
+        const lng = Number(school.longitude);
+        const hasValidCoords = Number.isFinite(lat) && Number.isFinite(lng);
+        const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+          `${lat},${lng}`
+        )}`;
+        const routeHtml = hasValidCoords
+          ? `<div style="margin-top:8px;padding-top:6px;border-top:1px solid #e2e8f0;">
           <a href="${mapsUrl}" target="_blank" rel="noreferrer" style="font-size:11px;font-weight:700;color:#c81e3a;text-decoration:none;">Buka Rute Google Maps →</a>
-        </div>`;
+        </div>`
+          : "";
 
-        const marker = L.marker([school.latitude, school.longitude], {
+        const marker = L.marker([lat, lng], {
           icon: schoolIcon,
         })
           .addTo(map)
           .bindPopup(
             `<div style="min-width:225px;padding:4px 2px;">
-              <div style="font-size:10px;font-weight:700;color:#4f46e5;text-transform:uppercase;">Sekolah Mitra • ${school.level}</div>
-              <div style="font-weight:800;font-size:14px;color:#0f172a;margin-top:2px;">${school.name}</div>
-              <div style="font-size:12px;color:#475569;margin-top:2px;">${school.address}</div>
+              <div style="font-size:10px;font-weight:700;color:#4f46e5;text-transform:uppercase;">Sekolah Mitra • ${escapeHtml(school.level)}</div>
+              <div style="font-weight:800;font-size:14px;color:#0f172a;margin-top:2px;">${escapeHtml(school.name)}</div>
+              <div style="font-size:12px;color:#475569;margin-top:2px;">${escapeHtml(school.address)}</div>
               ${dplHtml}
               ${membersHtml}
               ${routeHtml}

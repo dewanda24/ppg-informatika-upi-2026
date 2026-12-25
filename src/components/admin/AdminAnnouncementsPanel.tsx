@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -63,6 +63,13 @@ export function AdminAnnouncementsPanel({
     null
   );
   const [uploadingNoticeMedia, setUploadingNoticeMedia] = useState(false);
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const defaultRombel: AnnouncementTargetRombel = isSuperadmin
     ? "ALL"
@@ -456,7 +463,11 @@ export function AdminAnnouncementsPanel({
                           badge_label: e.target.value,
                         })
                       }
-                      placeholder="Badge (mis. LIBUR, PERGESERAN JAM, UTS)"
+                      placeholder={
+                        isSuperadmin
+                          ? "Badge (mis. LIBUR, PERGESERAN JAM, UTS)"
+                          : "Badge (mis. PERGESERAN JAM, INFO KELAS, TUGAS)"
+                      }
                       className={ADMIN_INPUT_CLS}
                     />
                     <select
@@ -469,9 +480,15 @@ export function AdminAnnouncementsPanel({
                       }
                       className={ADMIN_INPUT_CLS}
                     >
-                      <option value="event">Gaya Pop-Up: Event Pass</option>
+                      <option value="event">
+                        {announcementForm.display_mode === "popup"
+                          ? "Gaya Pop-Up: Event Pass"
+                          : "Gaya Modal Detail: Event Pass"}
+                      </option>
                       <option value="terminal">
-                        Gaya Pop-Up: Status Mode (Informatika)
+                        {announcementForm.display_mode === "popup"
+                          ? "Gaya Pop-Up: Status Mode (Informatika)"
+                          : "Gaya Modal Detail: Status Mode (Informatika)"}
                       </option>
                     </select>
                   </div>
@@ -479,7 +496,7 @@ export function AdminAnnouncementsPanel({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <label className="block space-y-1">
                       <span className="text-[10px] font-mono text-slate-500">
-                        Mulai tayang (opsional)
+                        Mulai tayang — WIB (opsional)
                       </span>
                       <input
                         type="datetime-local"
@@ -495,7 +512,7 @@ export function AdminAnnouncementsPanel({
                     </label>
                     <label className="block space-y-1">
                       <span className="text-[10px] font-mono text-slate-500">
-                        Berakhir otomatis (opsional)
+                        Berakhir otomatis — WIB (opsional)
                       </span>
                       <input
                         type="datetime-local"
@@ -707,11 +724,8 @@ export function AdminAnnouncementsPanel({
                             Kelas {getAnnouncementTargetRombel(a)}
                           </span>
                         )}
-                        {(() => {
-                          const st = getAnnouncementScheduleState(
-                            a,
-                            Date.now()
-                          );
+                        {nowMs !== null && (() => {
+                          const st = getAnnouncementScheduleState(a, nowMs);
                           if (st === "expired") {
                             return (
                               <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400">

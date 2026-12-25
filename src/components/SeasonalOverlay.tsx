@@ -84,7 +84,7 @@ function makeFlake(w: number, h: number, mode: "christmas" | "newyear", randomY:
 export function SeasonalOverlay() {
   const pathname = usePathname();
   const { theme } = useTheme();
-  const { enabled, mode, isEveOrDay, reducedMotion, nextYear } = useSeasonalState();
+  const { enabled, mode, isEveOrDay, reducedMotion, year, nextYear } = useSeasonalState();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const themeRef = useRef(theme);
   const loggedRef = useRef(false);
@@ -99,14 +99,14 @@ export function SeasonalOverlay() {
     loggedRef.current = true;
     const msg =
       mode === "christmas"
-        ? `Selamat Natal 2026 & Menyongsong ${nextYear}! — Warm wishes from SYNTAX '26`
+        ? `Selamat Natal ${year} & Menyongsong ${nextYear}! — Warm wishes from SYNTAX '26`
         : `Selamat Tahun Baru ${nextYear}! Semoga semangat belajar & mengajar terus menyala — SYNTAX '26`;
     console.log(
       `%c❄ SYNTAX '26 Festive Mode %c ${msg}`,
       "background:#c81e3a;color:#fff;font-weight:700;padding:2px 6px;border-radius:4px;",
       "color:#6366f1;font-weight:600;padding:2px 4px;"
     );
-  }, [enabled, mode, nextYear]);
+  }, [enabled, mode, year, nextYear]);
 
   useEffect(() => {
     if (!enabled || mode === "off" || reducedMotion || pathname?.startsWith("/admin")) {
@@ -522,7 +522,7 @@ function formatRemaining(diffMs: number): string {
 }
 
 export function SeasonalHeroBanner() {
-  const { enabled, mode, isNewYearReached, nextYear, targetTimestamp, celebrate } =
+  const { enabled, mode, isNewYearReached, year, nextYear, targetTimestamp, celebrate } =
     useSeasonalState();
   const [nowMs, setNowMs] = useState<number>(0);
 
@@ -552,7 +552,7 @@ export function SeasonalHeroBanner() {
           <>
             <Snowflake className="w-3.5 h-3.5 text-sky-200 shrink-0" />
             <span>
-              Selamat Natal 2026 &amp; Menyongsong Tahun Baru {nextYear}
+              Selamat Natal {year} &amp; Menyongsong Tahun Baru {nextYear}
             </span>
           </>
         ) : countdownDone ? (
@@ -591,7 +591,7 @@ export function SeasonalHeroBanner() {
 }
 
 export function SeasonalFooterNote() {
-  const { enabled, mode, nextYear } = useSeasonalState();
+  const { enabled, mode, year, nextYear } = useSeasonalState();
   if (!enabled || mode === "off") return null;
 
   return (
@@ -600,7 +600,7 @@ export function SeasonalFooterNote() {
         <>
           <Snowflake className="w-3.5 h-3.5 text-sky-500 shrink-0" />
           <span>
-            Selamat Natal 2026 &amp; Libur Akhir Tahun — salam hangat dari keluarga
+            Selamat Natal {year} &amp; Libur Akhir Tahun — salam hangat dari keluarga
             besar <strong>SYNTAX &apos;26</strong> Bumi Siliwangi.
           </span>
         </>

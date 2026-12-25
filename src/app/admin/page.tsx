@@ -103,7 +103,7 @@ export default async function AdminPage() {
   ] = await Promise.all([
     supabase.from("site_settings").select("*").eq("id", 1).single(),
     isSuperadmin
-      ? supabase.from("app_secrets").select("submission_code").eq("id", 1).maybeSingle()
+      ? supabase.from("app_secrets").select("*").eq("id", 1).maybeSingle()
       : Promise.resolve({ data: null }),
     supabase.from("members").select("*").order("created_at", { ascending: false }),
     supabase.from("works").select("*").order("created_at", { ascending: false }),
@@ -126,12 +126,19 @@ export default async function AdminPage() {
       : Promise.resolve({ data: [] }),
   ]);
 
+  const secretRow = secretRes.data as {
+    submission_code?: string;
+    internal_drive_code?: string | null;
+  } | null;
   const mergedSettings: SiteSettings = {
     ...((settingsRes.data as SiteSettings) || MOCK_SITE_SETTINGS),
     submission_code: isSuperadmin
-      ? (secretRes.data as { submission_code?: string } | null)?.submission_code ??
+      ? secretRow?.submission_code ??
         (settingsRes.data as SiteSettings | null)?.submission_code ??
         ""
+      : "",
+    internal_drive_code: isSuperadmin
+      ? secretRow?.internal_drive_code ?? ""
       : "",
   };
 

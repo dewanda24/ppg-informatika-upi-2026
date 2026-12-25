@@ -156,16 +156,20 @@ export function AdminOverviewTab({
     {
       label: "Sekolah Mitra PPL",
       value: schools.length,
-      meta: "Terhubung ke peta interaktif",
+      meta: isSuperadmin
+        ? "Terhubung ke peta interaktif"
+        : "Lihat penempatan di data anggota",
       accent: "text-emerald-600 dark:text-emerald-400",
       iconBg: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-300",
       icon: MapPin,
       target: isSuperadmin ? "schools" : "members",
     },
     {
-      label: "Karya & Pesan",
-      value: works.length + guestbook.length,
-      meta: `${works.length} karya • ${guestbook.length} kesan pesan`,
+      label: isSuperadmin ? "Karya & Pesan" : "Karya Kelas",
+      value: isSuperadmin ? works.length + guestbook.length : works.length,
+      meta: isSuperadmin
+        ? `${works.length} karya • ${guestbook.length} pesan • tab Anggota & Karya`
+        : `${works.length} karya • tab Anggota & Karya`,
       accent: "text-violet-600 dark:text-violet-400",
       iconBg: "bg-violet-50 text-violet-600 dark:bg-violet-950/70 dark:text-violet-300",
       icon: MessageSquare,

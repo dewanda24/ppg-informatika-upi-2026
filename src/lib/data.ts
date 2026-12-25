@@ -30,6 +30,25 @@ function normalizeCohortLabel(label: string): string {
     .replace(/PPG\s+Prajabatan/gi, "PPG Calon Guru");
 }
 
+const SAFE_EMPTY_SETTINGS: SiteSettings = {
+  id: 1,
+  site_name: "SYNTAX '26",
+  cohort_label: "PPG Calon Guru Informatika dan PPLG • Gel. 2 (2026/2027)",
+  university: "Universitas Pendidikan Indonesia",
+  tagline: "Coding the Future, Educating with Heart — dari Bumi Siliwangi.",
+  hero_image_url: "/images/hero-class.svg",
+  current_phase: "",
+  countdown_label: "",
+  countdown_target_date: null,
+  submission_code: "",
+  instagram_url: null,
+  email: null,
+  footer_note:
+    "Portal Angkatan Mahasiswa — Inisiatif Mahasiswa PPG Calon Guru Informatika dan PPLG UPI",
+  footer_copyright: "2026–2027",
+  footer_credit: "oleh Calon Guru Informatika dan PPLG Bumi Siliwangi",
+};
+
 export async function getSiteSettings(): Promise<SiteSettings> {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return MOCK_SITE_SETTINGS;
@@ -40,12 +59,15 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     .eq("id", 1)
     .single();
 
-  if (error || !data) return MOCK_SITE_SETTINGS;
+  if (error || !data) {
+    console.error("[data] Gagal memuat site_settings dari Supabase:", error?.message);
+    return SAFE_EMPTY_SETTINGS;
+  }
   const settings = data as SiteSettings;
   return {
     ...settings,
     cohort_label: normalizeCohortLabel(
-      settings.cohort_label || MOCK_SITE_SETTINGS.cohort_label
+      settings.cohort_label || SAFE_EMPTY_SETTINGS.cohort_label
     ),
   };
 }
@@ -59,7 +81,10 @@ export async function getPplSchools(): Promise<PplSchool[]> {
     .select("*")
     .order("name", { ascending: true });
 
-  if (error || !data) return MOCK_PPL_SCHOOLS;
+  if (error || !data) {
+    console.error("[data] Gagal memuat ppl_schools:", error?.message);
+    return [];
+  }
   return data as PplSchool[];
 }
 
@@ -74,7 +99,10 @@ export async function getApprovedMembers(): Promise<Member[]> {
     .order("rombel", { ascending: true })
     .order("full_name", { ascending: true });
 
-  if (error || !data) return MOCK_MEMBERS;
+  if (error || !data) {
+    console.error("[data] Gagal memuat members:", error?.message);
+    return [];
+  }
   return data as Member[];
 }
 
@@ -88,7 +116,10 @@ export async function getMentors(): Promise<Mentor[]> {
     .order("sort_order", { ascending: true })
     .order("full_name", { ascending: true });
 
-  if (error || !data) return MOCK_MENTORS;
+  if (error || !data) {
+    console.error("[data] Gagal memuat mentors:", error?.message);
+    return [];
+  }
   return data as Mentor[];
 }
 
@@ -103,7 +134,10 @@ export async function getApprovedWorks(): Promise<WorkItem[]> {
     .order("is_featured", { ascending: false })
     .order("created_at", { ascending: false });
 
-  if (error || !data) return MOCK_WORKS;
+  if (error || !data) {
+    console.error("[data] Gagal memuat works:", error?.message);
+    return [];
+  }
   return data as WorkItem[];
 }
 
@@ -116,7 +150,10 @@ export async function getTimelineEvents(): Promise<TimelineEvent[]> {
     .select("*")
     .order("sort_order", { ascending: true });
 
-  if (error || !data || data.length === 0) return MOCK_TIMELINE;
+  if (error || !data) {
+    console.error("[data] Gagal memuat timeline_events:", error?.message);
+    return [];
+  }
   return data as TimelineEvent[];
 }
 
@@ -129,7 +166,10 @@ export async function getAcademicSchedules(): Promise<AcademicSchedule[]> {
     .select("*")
     .order("sort_order", { ascending: true });
 
-  if (error || !data) return MOCK_SCHEDULES;
+  if (error || !data) {
+    console.error("[data] Gagal memuat academic_schedules:", error?.message);
+    return [];
+  }
   return data as AcademicSchedule[];
 }
 
@@ -143,7 +183,10 @@ export async function getAcademicAnnouncements(): Promise<AcademicAnnouncement[]
     .order("is_pinned", { ascending: false })
     .order("published_at", { ascending: false });
 
-  if (error || !data) return MOCK_ANNOUNCEMENTS;
+  if (error || !data) {
+    console.error("[data] Gagal memuat academic_announcements:", error?.message);
+    return [];
+  }
   return data as AcademicAnnouncement[];
 }
 
@@ -164,9 +207,8 @@ export async function getPublicNotices(): Promise<AcademicAnnouncement[]> {
     .order("published_at", { ascending: false });
 
   if (error || !data) {
-    return MOCK_ANNOUNCEMENTS.filter(
-      (a) => a.category === "Pengumuman" && !a.is_internal
-    );
+    console.error("[data] Gagal memuat public notices:", error?.message);
+    return [];
   }
   return data as AcademicAnnouncement[];
 }
@@ -180,7 +222,10 @@ export async function getGalleryItems(): Promise<GalleryItem[]> {
     .select("*")
     .order("created_at", { ascending: false });
 
-  if (error || !data) return MOCK_GALLERY;
+  if (error || !data) {
+    console.error("[data] Gagal memuat gallery_items:", error?.message);
+    return [];
+  }
   return data as GalleryItem[];
 }
 
@@ -194,6 +239,9 @@ export async function getApprovedGuestbook(): Promise<GuestbookEntry[]> {
     .eq("status", "approved")
     .order("created_at", { ascending: false });
 
-  if (error || !data) return MOCK_GUESTBOOK;
+  if (error || !data) {
+    console.error("[data] Gagal memuat guestbook:", error?.message);
+    return [];
+  }
   return data as GuestbookEntry[];
 }

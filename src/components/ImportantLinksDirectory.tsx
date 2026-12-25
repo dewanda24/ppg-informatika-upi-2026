@@ -14,6 +14,7 @@ import {
   AtSign,
   MapPin,
 } from "lucide-react";
+import { isSafeHref } from "@/lib/announcements";
 import type { AcademicAnnouncement } from "@/types/database";
 
 type GroupStyle = { icon: React.ElementType; iconClass: string; alert?: boolean };
@@ -88,9 +89,9 @@ export function GroupedQuickLinks({ links }: { links: AcademicAnnouncement[] }) 
             <h3 className="font-bold text-sm text-slate-900 dark:text-white">{linkItem.title}</h3>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{linkItem.content}</p>
           </div>
-          {linkItem.url && (
+          {isSafeHref(linkItem.url) && (
             <a
-              href={linkItem.url}
+              href={linkItem.url!}
               target="_blank"
               rel="noreferrer"
               className="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-xl bg-tech-50 text-tech-600 hover:bg-tech-100 dark:bg-tech-950/70 dark:text-tech-300 transition-colors"
@@ -168,16 +169,16 @@ export function GroupedQuickLinks({ links }: { links: AcademicAnnouncement[] }) 
                             )}
                           </span>
                         </span>
-                        {item.url && (
+                        {isSafeHref(item.url) && (
                           <ExternalLink className="w-4 h-4 shrink-0 text-slate-400 group-hover:text-upi-600 dark:group-hover:text-upi-400" />
                         )}
                       </>
                     );
                     return (
                       <li key={item.id}>
-                        {item.url ? (
+                        {isSafeHref(item.url) ? (
                           <a
-                            href={item.url}
+                            href={item.url!}
                             target="_blank"
                             rel="noreferrer"
                             className="group flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-white/60 dark:hover:bg-slate-800/40 transition-colors"

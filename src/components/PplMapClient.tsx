@@ -145,7 +145,7 @@ export function PplMapClient({
                   />
                 </div>
                 <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 self-start">
-                  {(["ALL", "SMA", "SMP"] as const).map((lv) => (
+                  {(["ALL", "SMK", "SMA", "SMP"] as const).map((lv) => (
                     <button
                       key={lv}
                       type="button"

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ChevronLeft,
@@ -16,7 +16,7 @@ import {
 } from "@/lib/announcements";
 import type { AcademicAnnouncement } from "@/types/database";
 
-type DayCategory =
+export type DayCategory =
   | "kampus"
   | "ppl"
   | "uts"
@@ -26,7 +26,7 @@ type DayCategory =
   | "minggu"
   | "kosong";
 
-interface DateOverride {
+export interface DateOverride {
   category: DayCategory;
   label?: string;
   note?: string;
@@ -122,7 +122,11 @@ function buildDateMap(): Record<string, DateOverride> {
   return map;
 }
 
-const DATE_MAP = buildDateMap();
+export const DATE_MAP = buildDateMap();
+
+export function getCalendarDayInfo(iso: string): DateOverride | undefined {
+  return DATE_MAP[iso];
+}
 
 const CATEGORY_STYLE: Record<DayCategory, string> = {
   kampus:
@@ -164,18 +168,18 @@ export function AcademicCalendarWidget({
 }: {
   announcements?: AcademicAnnouncement[];
 }) {
-  const todayIso = useMemo(() => {
+  const [todayIso, setTodayIso] = useState<string>("");
+  const [monthIdx, setMonthIdx] = useState<number>(0);
+
+  useEffect(() => {
     const now = new Date();
-    return toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
+    const iso = toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
+    setTodayIso(iso);
+    const ym = iso.slice(0, 7);
+    const idx = MONTHS.findIndex((m) => m.key === ym);
+    if (idx >= 0) setMonthIdx(idx);
   }, []);
 
-  const initialIdx = useMemo(() => {
-    const ym = todayIso.slice(0, 7);
-    const idx = MONTHS.findIndex((m) => m.key === ym);
-    return idx >= 0 ? idx : 0;
-  }, [todayIso]);
-
-  const [monthIdx, setMonthIdx] = useState<number>(initialIdx);
   const currentMonth = MONTHS[monthIdx];
   const rows = useMemo(
     () => getMonthGrid(currentMonth.year, currentMonth.monthIndex),
@@ -183,7 +187,10 @@ export function AcademicCalendarWidget({
   );
 
   const activeWeek = useMemo(
-    () => WEEK_RANGES.find((w) => todayIso >= w.start && todayIso <= w.end),
+    () =>
+      todayIso
+        ? WEEK_RANGES.find((w) => todayIso >= w.start && todayIso <= w.end)
+        : undefined,
     [todayIso]
   );
 

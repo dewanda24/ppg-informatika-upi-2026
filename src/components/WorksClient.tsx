@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Award, ExternalLink, Send, Layers, Sparkles } from "lucide-react";
 import { LeadershipRoadmapCard, PageHeader, UpcomingBanner } from "./MotionPrimitives";
+import { isSafeHref } from "@/lib/announcements";
 import type { WorkCategory, WorkItem } from "@/types/database";
 
 const CATEGORIES: ("Semua" | WorkCategory)[] = [
@@ -74,7 +75,7 @@ export function WorksClient({ works }: { works: WorkItem[] }) {
                     <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                       Oleh: {item.author_name} ({item.rombel === "Kolaborasi" ? "Kolaborasi" : `Kelas ${item.rombel}`})
                     </span>
-                    {item.external_url && (
+                    {isSafeHref(item.external_url) && (
                       <a
                         href={item.external_url}
                         target="_blank"
@@ -192,7 +193,7 @@ export function WorksClient({ works }: { works: WorkItem[] }) {
                     <span className="text-slate-500 truncate">
                       {work.author_name} • {work.rombel === "Kolaborasi" ? "Kolaborasi" : `Kelas ${work.rombel}`}
                     </span>
-                    {work.external_url && (
+                    {isSafeHref(work.external_url) && (
                       <a
                         href={work.external_url}
                         target="_blank"

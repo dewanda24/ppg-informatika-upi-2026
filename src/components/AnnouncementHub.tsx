@@ -31,7 +31,7 @@ import {
   matchesPreferredRombel,
   parseVideoUrl,
 } from "@/lib/announcements";
-import { usePreferredRombel } from "@/lib/rombel-pref";
+import { useExplicitRombelPreference } from "@/lib/rombel-pref";
 import type { AcademicAnnouncement } from "@/types/database";
 
 const DISMISS_STORAGE_KEY = "syntax26_dismissed_notices_v1";
@@ -70,7 +70,7 @@ export function triggerOpenNotices(focusId?: string) {
 }
 
 function useActiveNoticesState(notices: AcademicAnnouncement[]) {
-  const [preferredRombel] = usePreferredRombel("A");
+  const preferredRombel = useExplicitRombelPreference();
   const [mounted, setMounted] = useState(false);
   const [nowMs, setNowMs] = useState<number>(0);
   const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
@@ -94,7 +94,7 @@ function useActiveNoticesState(notices: AcademicAnnouncement[]) {
     return notices.filter(
       (n) =>
         isAnnouncementLiveHighlight(n, nowMs) &&
-        matchesPreferredRombel(n, preferredRombel)
+        (preferredRombel === null || matchesPreferredRombel(n, preferredRombel))
     );
   }, [mounted, notices, nowMs, preferredRombel]);
 
@@ -285,14 +285,12 @@ export function AnnouncementHub({
     activeBanners,
     dismissed,
     dismissOne,
-    dismissMany,
   } = useActiveNoticesState(notices);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalSlides, setModalSlides] = useState<AcademicAnnouncement[]>([]);
   const [slideIdx, setSlideIdx] = useState(0);
   const [autoOpenedOnce, setAutoOpenedOnce] = useState(false);
-  const [manualMode, setManualMode] = useState(false);
 
   const isExcludedRoute = Boolean(
     pathname?.startsWith("/admin") || pathname?.startsWith("/submit")
@@ -309,7 +307,6 @@ export function AnnouncementHub({
     const timer = window.setTimeout(() => {
       setModalSlides(unseenPopups);
       setSlideIdx(0);
-      setManualMode(false);
       setModalOpen(true);
       setAutoOpenedOnce(true);
     }, 550);
@@ -329,7 +326,6 @@ export function AnnouncementHub({
       } else {
         setSlideIdx(0);
       }
-      setManualMode(true);
       setModalOpen(true);
     };
 
@@ -337,22 +333,34 @@ export function AnnouncementHub({
     return () => window.removeEventListener(OPEN_EVENT, onOpen);
   }, [liveAll]);
 
-  const handleCloseModal = useCallback(
-    (persistDismiss: boolean) => {
-      if (persistDismiss && modalSlides.length > 0) {
-        dismissMany(modalSlides);
-      }
+  const handleCloseModal = useCallback(() => {
+    setModalOpen(false);
+  }, []);
+
+  const handleDismissCurrentSlide = useCallback(() => {
+    const current = modalSlides[slideIdx];
+    if (!current) {
       setModalOpen(false);
-    },
-    [dismissMany, modalSlides]
-  );
+      return;
+    }
+    dismissOne(current);
+    const remaining = modalSlides.filter((_, idx) => idx !== slideIdx);
+    if (remaining.length === 0) {
+      setModalOpen(false);
+      setModalSlides([]);
+      setSlideIdx(0);
+    } else {
+      setModalSlides(remaining);
+      setSlideIdx((i) => Math.min(i, remaining.length - 1));
+    }
+  }, [dismissOne, modalSlides, slideIdx]);
 
   // Keyboard navigation
   useEffect(() => {
     if (!modalOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        handleCloseModal(!manualMode);
+        handleCloseModal();
       } else if (e.key === "ArrowRight" && modalSlides.length > 1) {
         setSlideIdx((i) => Math.min(modalSlides.length - 1, i + 1));
       } else if (e.key === "ArrowLeft" && modalSlides.length > 1) {
@@ -361,7 +369,7 @@ export function AnnouncementHub({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [modalOpen, modalSlides.length, handleCloseModal, manualMode]);
+  }, [modalOpen, modalSlides.length, handleCloseModal]);
 
   if (!mounted || isExcludedRoute) return null;
 
@@ -438,7 +446,7 @@ export function AnnouncementHub({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => handleCloseModal(!manualMode)}
+            onClick={handleCloseModal}
             className="fixed inset-0 z-[70] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
@@ -544,7 +552,7 @@ export function AnnouncementHub({
                           </div>
                           <button
                             type="button"
-                            onClick={() => handleCloseModal(!manualMode)}
+                            onClick={handleCloseModal}
                             aria-label="Tutup pop-up"
                             className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-200/80 dark:hover:bg-slate-800"
                           >
@@ -616,7 +624,7 @@ export function AnnouncementHub({
                             />
                             <button
                               type="button"
-                              onClick={() => handleCloseModal(!manualMode)}
+                              onClick={handleCloseModal}
                               aria-label="Tutup pop-up"
                               className="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-950/65 text-white backdrop-blur flex items-center justify-center hover:bg-slate-950/85"
                             >
@@ -642,7 +650,7 @@ export function AnnouncementHub({
                               </div>
                               <button
                                 type="button"
-                                onClick={() => handleCloseModal(!manualMode)}
+                                onClick={handleCloseModal}
                                 aria-label="Tutup pop-up"
                                 className="w-8 h-8 rounded-full bg-white/80 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center shrink-0"
                               >
@@ -745,7 +753,7 @@ export function AnnouncementHub({
 
                       <button
                         type="button"
-                        onClick={() => handleCloseModal(true)}
+                        onClick={handleDismissCurrentSlide}
                         className="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white underline-offset-2 hover:underline"
                       >
                         Jangan tampilkan lagi
@@ -759,7 +767,7 @@ export function AnnouncementHub({
                             href={currentSlide.url!}
                             target="_blank"
                             rel="noreferrer"
-                            onClick={() => handleCloseModal(true)}
+                            onClick={handleCloseModal}
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-upi-200 dark:border-upi-800 text-upi-700 dark:text-upi-300 hover:bg-upi-50 dark:hover:bg-upi-950/60"
                           >
                             <span>Buka</span>
@@ -768,7 +776,7 @@ export function AnnouncementHub({
                         ) : (
                           <Link
                             href={currentSlide.url!}
-                            onClick={() => handleCloseModal(true)}
+                            onClick={handleCloseModal}
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-upi-200 dark:border-upi-800 text-upi-700 dark:text-upi-300 hover:bg-upi-50 dark:hover:bg-upi-950/60"
                           >
                             <span>Selengkapnya</span>
@@ -788,10 +796,10 @@ export function AnnouncementHub({
                       ) : (
                         <button
                           type="button"
-                          onClick={() => handleCloseModal(true)}
+                          onClick={handleCloseModal}
                           className="px-4 py-2 rounded-xl text-xs font-bold bg-upi-600 text-white hover:bg-upi-700"
                         >
-                          Mengerti
+                          Tutup
                         </button>
                       )}
                     </div>

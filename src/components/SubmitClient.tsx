@@ -142,6 +142,25 @@ export function SubmitClient({
   const [gbRole, setGbRole] = useState<GuestbookRole>("Mahasiswa PPG");
   const [gbRombel, setGbRombel] = useState("Kelas A");
   const [gbMessage, setGbMessage] = useState("");
+  const [gbWebsite, setGbWebsite] = useState(""); // honeypot anti-spam
+
+  const resetMemberDraft = () => {
+    setSelectedTargetId("");
+    setFullName("");
+    setNickname("");
+    setPplSchoolId("");
+    setSelectedSpecs([]);
+    setOpenCollab(true);
+    setQuote("");
+    setBio("");
+    setCvUrl("");
+    setPortfolioUrl("");
+    setLinkedinUrl("");
+    setGithubUrl("");
+    setInstagramUrl("");
+    setMemberPhoto(null);
+    setExistingPhotoUrl(null);
+  };
 
   const handleVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -338,6 +357,22 @@ export function SubmitClient({
     setSubmitting(true);
     setFeedback(null);
     try {
+      // Honeypot anti-spam: bot mengisi field tersembunyi -> pura-pura sukses tanpa insert DB
+      if (gbWebsite.trim()) {
+        setGbName("");
+        setGbMessage("");
+        setGbWebsite("");
+        setFeedback({
+          type: "success",
+          text: "Kesan & pesan berhasil dikirim! Akan tampil setelah disetujui Admin.",
+        });
+        return;
+      }
+
+      if (gbMessage.trim().length < 5) {
+        throw new Error("Kesan & pesan minimal 5 karakter.");
+      }
+
       if (!isSupabaseConfigured()) {
         setFeedback({
           type: "success",
@@ -347,10 +382,10 @@ export function SubmitClient({
       }
       const supabase = createClient()!;
       const { error } = await supabase.from("guestbook").insert({
-        sender_name: gbName.trim(),
+        sender_name: gbName.trim().slice(0, 100),
         role: gbRole,
         rombel: gbRole === "Mahasiswa PPG" ? gbRombel : "",
-        message: gbMessage.trim(),
+        message: gbMessage.trim().slice(0, 800),
         status: "pending",
       });
 
@@ -380,121 +415,131 @@ export function SubmitClient({
   return (
     <div>
       <PageHeader
-        badge="Self-Service Input • Angkatan"
+        badge="Self-Service Input • Angkatan & Tamu"
         title="Kirim Data Angkatan"
-        description="Kirim profil dirimu, karya/modul ajar, atau kesan & pesan secara mandiri. Setiap kiriman akan masuk antrean moderasi Admin sebelum dipublikasikan."
+        description="Kirim profil dirimu, karya/modul ajar (pakai kode angkatan), atau tulis kesan & pesan secara terbuka bagi Dosen UPI, Guru Pamong, dan tamu. Semua kiriman dimoderasi Admin sebelum tayang."
       />
 
       <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {!unlocked ? (
-          <motion.form
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            onSubmit={handleVerifyCode}
-            className="glass-card rounded-3xl p-6 sm:p-8 text-center max-w-md mx-auto"
-          >
-            <div className="w-14 h-14 rounded-2xl bg-upi-50 dark:bg-upi-950/70 text-upi-600 dark:text-upi-400 flex items-center justify-center mx-auto mb-4">
-              <KeyRound className="w-7 h-7" />
+        <div className="space-y-6">
+          {/* Tab Switcher (selalu terlihat agar Dosen/GP/Tamu bisa langsung ke Kesan Pesan) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800/80 self-start">
+              {(
+                [
+                  { id: "member", label: "Profil Anggota", icon: UserPlus },
+                  { id: "work", label: "Karya / Modul", icon: BookPlus },
+                  { id: "guestbook", label: "Kesan Pesan", icon: MessageSquarePlus },
+                ] as { id: SubmitTab; label: string; icon: React.ComponentType<{ className?: string }> }[]
+              ).map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setTab(item.id);
+                      setFeedback(null);
+                    }}
+                    className={`relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
+                      tab === item.id
+                        ? "text-white"
+                        : "text-slate-600 dark:text-slate-300"
+                    }`}
+                  >
+                    {tab === item.id && (
+                      <motion.span
+                        layoutId="submit-tab-pill"
+                        transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                        className="absolute inset-0 rounded-lg bg-upi-600 shadow-sm"
+                      />
+                    )}
+                    <Icon className="w-3.5 h-3.5 relative z-10" />
+                    <span className="relative z-10">{item.label}</span>
+                  </button>
+                );
+              })}
             </div>
-            <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
-              Masukkan Kode Akses Angkatan
-            </h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-              Untuk menjaga keamanan data dari spam publik, masukkan kode rahasia
-              angkatan PPG Calon Guru Informatika dan PPLG Gel. 2 UPI.
-            </p>
-            <div className="mt-6">
-              <input
-                type="password"
-                required
-                value={codeInput}
-                onChange={(e) => setCodeInput(e.target.value)}
-                placeholder="Masukkan kode akses dari grup kelas..."
-                className={`${inputCls} text-center font-mono tracking-wider`}
-              />
-            </div>
-            {codeError && (
-              <p className="mt-3 text-xs text-red-600 dark:text-red-400 flex items-center justify-center gap-1.5">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{codeError}</span>
-              </p>
-            )}
-            <button
-              type="submit"
-              disabled={verifyingCode}
-              className="mt-5 w-full py-3 rounded-xl text-sm font-bold bg-upi-600 hover:bg-upi-700 disabled:opacity-60 text-white transition-colors shadow-sm inline-flex items-center justify-center gap-2"
-            >
-              {verifyingCode && <Loader2 className="w-4 h-4 animate-spin" />}
-              <span>Verifikasi &amp; Buka Form</span>
-            </button>
-          </motion.form>
-        ) : (
-          <div className="space-y-6">
-            {/* Verified Badge + Tab Switcher */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800/80 self-start">
-                {(
-                  [
-                    { id: "member", label: "Profil Anggota", icon: UserPlus },
-                    { id: "work", label: "Karya / Modul", icon: BookPlus },
-                    { id: "guestbook", label: "Kesan Pesan", icon: MessageSquarePlus },
-                  ] as { id: SubmitTab; label: string; icon: React.ComponentType<{ className?: string }> }[]
-                ).map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setTab(item.id);
-                        setFeedback(null);
-                      }}
-                      className={`relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
-                        tab === item.id
-                          ? "text-white"
-                          : "text-slate-600 dark:text-slate-300"
-                      }`}
-                    >
-                      {tab === item.id && (
-                        <motion.span
-                          layoutId="submit-tab-pill"
-                          transition={{ type: "spring", stiffness: 360, damping: 30 }}
-                          className="absolute inset-0 rounded-lg bg-upi-600 shadow-sm"
-                        />
-                      )}
-                      <Icon className="w-3.5 h-3.5 relative z-10" />
-                      <span className="relative z-10">{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
 
+            {tab === "guestbook" ? (
+              <span className="inline-flex items-center gap-1.5 text-xs font-mono text-tech-600 dark:text-tech-400">
+                <ShieldCheck className="w-4 h-4" />
+                Terbuka untuk Dosen, GP &amp; Tamu (Dimoderasi)
+              </span>
+            ) : unlocked ? (
               <span className="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-600 dark:text-emerald-400">
                 <ShieldCheck className="w-4 h-4" />
                 Kode Angkatan Terverifikasi
               </span>
+            ) : null}
+          </div>
+
+          {/* Feedback Banner */}
+          {feedback && (
+            <div
+              className={`rounded-2xl p-4 flex items-start gap-3 text-sm ${
+                feedback.type === "success"
+                  ? "bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800"
+                  : "bg-red-50 text-red-800 border border-red-200 dark:bg-red-950/60 dark:text-red-200 dark:border-red-800"
+              }`}
+            >
+              {feedback.type === "success" ? (
+                <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
+              ) : (
+                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+              )}
+              <span>{feedback.text}</span>
             </div>
+          )}
 
-            {/* Feedback Banner */}
-            {feedback && (
-              <div
-                className={`rounded-2xl p-4 flex items-start gap-3 text-sm ${
-                  feedback.type === "success"
-                    ? "bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800"
-                    : "bg-red-50 text-red-800 border border-red-200 dark:bg-red-950/60 dark:text-red-200 dark:border-red-800"
-                }`}
-              >
-                {feedback.type === "success" ? (
-                  <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
-                ) : (
-                  <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-                )}
-                <span>{feedback.text}</span>
+          {/* Gate Kode Akses hanya untuk Profil Anggota & Karya / Modul */}
+          {tab !== "guestbook" && !unlocked ? (
+            <motion.form
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              onSubmit={handleVerifyCode}
+              className="glass-card rounded-3xl p-6 sm:p-8 text-center max-w-md mx-auto"
+            >
+              <div className="w-14 h-14 rounded-2xl bg-upi-50 dark:bg-upi-950/70 text-upi-600 dark:text-upi-400 flex items-center justify-center mx-auto mb-4">
+                <KeyRound className="w-7 h-7" />
               </div>
-            )}
+              <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
+                Masukkan Kode Akses Angkatan
+              </h2>
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                Pengisian profil &amp; karya khusus mahasiswa PPG Calon Guru Informatika dan
+                PPLG Gel. 2 UPI. Untuk menulis kesan &amp; pesan, silakan pilih tab{" "}
+                <strong>Kesan Pesan</strong> tanpa kode.
+              </p>
+              <div className="mt-6">
+                <input
+                  type="password"
+                  required
+                  value={codeInput}
+                  onChange={(e) => setCodeInput(e.target.value)}
+                  placeholder="Masukkan kode akses dari grup kelas..."
+                  className={`${inputCls} text-center font-mono tracking-wider`}
+                />
+              </div>
+              {codeError && (
+                <p className="mt-3 text-xs text-red-600 dark:text-red-400 flex items-center justify-center gap-1.5">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{codeError}</span>
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={verifyingCode}
+                className="mt-5 w-full py-3 rounded-xl text-sm font-bold bg-upi-600 hover:bg-upi-700 disabled:opacity-60 text-white transition-colors shadow-sm inline-flex items-center justify-center gap-2"
+              >
+                {verifyingCode && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>Verifikasi &amp; Buka Form</span>
+              </button>
+            </motion.form>
+          ) : null}
 
-            {/* TAB 1: PROFIL ANGGOTA */}
-            {tab === "member" && (
+          {/* TAB 1: PROFIL ANGGOTA */}
+          {unlocked && tab === "member" && (
               <form
                 onSubmit={handleSubmitMember}
                 className="glass-card rounded-3xl p-6 sm:p-8 space-y-5"
@@ -507,7 +552,7 @@ export function SubmitClient({
                         type="button"
                         onClick={() => {
                           setMemberMode("update");
-                          setSelectedTargetId("");
+                          resetMemberDraft();
                         }}
                         className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
                           memberMode === "update"
@@ -521,9 +566,7 @@ export function SubmitClient({
                         type="button"
                         onClick={() => {
                           setMemberMode("new");
-                          setSelectedTargetId("");
-                          setFullName("");
-                          setNickname("");
+                          resetMemberDraft();
                         }}
                         className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
                           memberMode === "new"
@@ -543,7 +586,7 @@ export function SubmitClient({
                             value={rombel}
                             onChange={(e) => {
                               setRombel(e.target.value as Rombel);
-                              setSelectedTargetId("");
+                              resetMemberDraft();
                             }}
                             className={inputCls}
                           >
@@ -799,7 +842,7 @@ export function SubmitClient({
             )}
 
             {/* TAB 2: KARYA / PERANGKAT AJAR */}
-            {tab === "work" && (
+            {unlocked && tab === "work" && (
               <form
                 onSubmit={handleSubmitWork}
                 className="glass-card rounded-3xl p-6 sm:p-8 space-y-5"
@@ -955,11 +998,24 @@ export function SubmitClient({
                 className="glass-card rounded-3xl p-6 sm:p-8 space-y-5"
               >
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Honeypot anti-spam (tidak terlihat oleh pengguna asli) */}
+                  <div aria-hidden="true" className="hidden">
+                    <label htmlFor="gb-website">Website</label>
+                    <input
+                      id="gb-website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={gbWebsite}
+                      onChange={(e) => setGbWebsite(e.target.value)}
+                    />
+                  </div>
                   <div>
                     <label className={labelCls}>Nama Pengirim *</label>
                     <input
                       type="text"
                       required
+                      maxLength={100}
                       value={gbName}
                       onChange={(e) => setGbName(e.target.value)}
                       placeholder="Nama lengkap atau panggilan"
@@ -996,10 +1052,19 @@ export function SubmitClient({
                 )}
 
                 <div>
-                  <label className={labelCls}>Kesan, Pesan, atau Doa *</label>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                      Kesan, Pesan, atau Doa *
+                    </label>
+                    <span className="text-[11px] font-mono text-slate-400">
+                      {gbMessage.length}/800
+                    </span>
+                  </div>
                   <textarea
                     rows={4}
                     required
+                    minLength={5}
+                    maxLength={800}
                     value={gbMessage}
                     onChange={(e) => setGbMessage(e.target.value)}
                     placeholder="Tulis ucapan semangat, kesan kebersamaan, atau doa terbaik untuk angkatan..."
@@ -1018,7 +1083,6 @@ export function SubmitClient({
               </form>
             )}
           </div>
-        )}
       </section>
     </div>
   );

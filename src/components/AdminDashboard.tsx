@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -118,7 +118,7 @@ export function AdminDashboard({
   const isSuperadmin = adminRole === "superadmin";
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
-  const [tab, setTab] = useState<AdminTab>(isSuperadmin ? "moderation" : "gallery");
+  const [tab, setTab] = useState<AdminTab>("moderation");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [toast, setToast] = useState<string>("");
 
@@ -142,6 +142,9 @@ export function AdminDashboard({
     isSuperadmin ? "ALL" : adminRombel || "A"
   );
   const [memberSchoolFilter, setMemberSchoolFilter] = useState<string>("ALL");
+  const [membersSubTab, setMembersSubTab] = useState<
+    "members" | "works" | "guestbook"
+  >("members");
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
   const [memberEditForm, setMemberEditForm] = useState<{
     full_name: string;
@@ -166,6 +169,7 @@ export function AdminDashboard({
   });
   const [scheduleForm, setScheduleForm] = useState({
     rombel: (isSuperadmin ? "A" : adminRombel || "A") as Rombel,
+    semester: 1 as 1 | 2,
     day_of_week: "Senin" as DayOfWeek,
     start_time: "08:00",
     end_time: "10:30",
@@ -178,7 +182,10 @@ export function AdminDashboard({
     role: "Dosen UPI" as MentorRole,
     institution: "Universitas Pendidikan Indonesia",
     note: "",
+    photo_url: "",
   });
+  const [mentorPhotoFile, setMentorPhotoFile] = useState<File | null>(null);
+  const [savingMentor, setSavingMentor] = useState(false);
   const [timelineForm, setTimelineForm] = useState({
     title: "",
     phase: "Semester 1",
@@ -254,10 +261,21 @@ export function AdminDashboard({
     label: string;
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const notify = (msg: string) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast(msg);
-    setTimeout(() => setToast(""), 3500);
+    toastTimerRef.current = setTimeout(() => {
+      setToast("");
+      toastTimerRef.current = null;
+    }, 3500);
   };
 
   const handleLogout = async () => {
@@ -321,19 +339,40 @@ export function AdminDashboard({
           .eq("id", m.target_member_id);
         if (updErr) return notify(`Error update profil: ${updErr.message}`);
 
-        const { error: delErr } = await supabase
-          .from("members")
-          .delete()
-          .eq("id", m.id);
-        if (delErr) return notify(`Error hapus antrean: ${delErr.message}`);
+        if (isSuperadmin) {
+          const { error: delErr } = await supabase
+            .from("members")
+            .delete()
+            .eq("id", m.id);
+          if (delErr) return notify(`Error hapus antrean: ${delErr.message}`);
+        } else {
+          // Admin Kelas tidak punya izin DELETE di RLS -> tandai baris duplikat sebagai rejected
+          const { error: rejErr } = await supabase
+            .from("members")
+            .update({ status: "rejected" })
+            .eq("id", m.id);
+          if (rejErr) return notify(`Error menutup antrean: ${rejErr.message}`);
+        }
       }
 
       setMembers((prev) =>
-        prev
-          .filter((x) => x.id !== m.id)
-          .map((x) =>
-            x.id === m.target_member_id ? { ...x, ...mergedPayload } : x
-          )
+        isSuperadmin
+          ? prev
+              .filter((x) => x.id !== m.id)
+              .map((x) =>
+                x.id === m.target_member_id ? { ...x, ...mergedPayload } : x
+              )
+          : prev.map((x) => {
+              if (x.id === m.target_member_id) return { ...x, ...mergedPayload };
+              if (x.id === m.id) return { ...x, status: "rejected" as const };
+              return x;
+            })
+      );
+      void logActivity(
+        "merge",
+        "members",
+        mergedPayload.full_name,
+        `Kelas ${mergedPayload.rombel} • digabungkan tanpa duplikat`
       );
       notify("Profil berhasil diperbarui & digabungkan tanpa duplikat!");
       return;
@@ -445,21 +484,41 @@ export function AdminDashboard({
       const updated = { ...settings, hero_image_url: heroUrl };
       if (!isDemoMode) {
         const supabase = createClient()!;
-        const { submission_code, ...publicSettings } = updated;
+        const { submission_code, internal_drive_code, ...publicSettings } = updated;
         const { error } = await supabase
           .from("site_settings")
           .upsert({ ...publicSettings, submission_code: "", id: 1 });
         if (error) throw error;
 
         if (submission_code && submission_code.trim()) {
+          const secretPayload: {
+            id: number;
+            submission_code: string;
+            internal_drive_code?: string | null;
+          } = {
+            id: 1,
+            submission_code: submission_code.trim(),
+            internal_drive_code: internal_drive_code?.trim() || null,
+          };
           const { error: secErr } = await supabase
             .from("app_secrets")
-            .upsert({ id: 1, submission_code: submission_code.trim() });
-          if (secErr) throw secErr;
+            .upsert(secretPayload);
+          if (secErr) {
+            // Backward-compatible fallback jika migrasi internal_drive_code belum dijalankan
+            if (/internal_drive_code/i.test(secErr.message)) {
+              const { error: fallbackErr } = await supabase
+                .from("app_secrets")
+                .upsert({ id: 1, submission_code: submission_code.trim() });
+              if (fallbackErr) throw fallbackErr;
+            } else {
+              throw secErr;
+            }
+          }
         }
       }
       setSettings(updated);
       setHeroFile(null);
+      void logActivity("update", "site_settings", updated.site_name, updated.current_phase);
       notify("Pengaturan situs & foto hero berhasil disimpan!");
     } catch (err) {
       notify(err instanceof Error ? err.message : "Gagal menyimpan pengaturan.");
@@ -493,6 +552,7 @@ export function AdminDashboard({
         p.map((s) => (s.id === editSchoolId ? { ...s, ...payload } : s))
       );
       setEditSchoolId(null);
+      void logActivity("update", "ppl_schools", payload.name, payload.level);
       notify("Data sekolah PPL diperbarui!");
     } else {
       if (isDemoMode) {
@@ -507,6 +567,7 @@ export function AdminDashboard({
         if (error) return notify(`Error: ${error.message}`);
         setSchools((p) => [...p, data as PplSchool]);
       }
+      void logActivity("create", "ppl_schools", payload.name, payload.level);
       notify("Sekolah mitra PPL ditambahkan!");
     }
     setSchoolForm({
@@ -522,24 +583,44 @@ export function AdminDashboard({
   // ---- Save Schedule (Create / Update) ----
   const handleSaveSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
+    const normalizeTime = (raw: string) => {
+      const cleaned = raw.trim().replace(".", ":");
+      const m = cleaned.match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return cleaned;
+      return `${m[1].padStart(2, "0")}:${m[2]}`;
+    };
+    const normalizedForm = {
+      ...scheduleForm,
+      rombel: isSuperadmin ? scheduleForm.rombel : adminRombel || scheduleForm.rombel,
+      start_time: normalizeTime(scheduleForm.start_time),
+      end_time: normalizeTime(scheduleForm.end_time),
+    };
+    if (normalizedForm.start_time >= normalizedForm.end_time) {
+      return notify("Error: Jam selesai harus lebih akhir dari jam mulai.");
+    }
+
     if (editScheduleId) {
       if (!isDemoMode) {
         const supabase = createClient()!;
         const { error } = await supabase
           .from("academic_schedules")
-          .update(scheduleForm)
+          .update(normalizedForm)
           .eq("id", editScheduleId);
         if (error) return notify(`Error: ${error.message}`);
       }
       setSchedules((p) =>
-        p.map((s) => (s.id === editScheduleId ? { ...s, ...scheduleForm } : s))
+        p.map((s) => (s.id === editScheduleId ? { ...s, ...normalizedForm } : s))
       );
       setEditScheduleId(null);
+      void logActivity(
+        "update",
+        "academic_schedules",
+        `Kelas ${normalizedForm.rombel} (Sem ${normalizedForm.semester}): ${normalizedForm.course_name}`
+      );
       notify("Jadwal kuliah diperbarui!");
     } else {
       const payload = {
-        ...scheduleForm,
-        semester: 1 as const,
+        ...normalizedForm,
         sort_order: schedules.length + 1,
       };
       if (isDemoMode) {
@@ -557,12 +638,12 @@ export function AdminDashboard({
       void logActivity(
         "create",
         "academic_schedules",
-        `Kelas ${scheduleForm.rombel}: ${scheduleForm.course_name}`
+        `Kelas ${normalizedForm.rombel} (Sem ${normalizedForm.semester}): ${normalizedForm.course_name}`
       );
       notify("Jadwal kuliah ditambahkan!");
     }
     setScheduleForm({
-      ...scheduleForm,
+      ...normalizedForm,
       course_name: "",
       lecturer: "",
       room: "",
@@ -580,6 +661,8 @@ export function AdminDashboard({
       if (error) return notify(`Error: ${error.message}`);
     }
     setTimeline((p) => p.map((t) => (t.id === id ? { ...t, status } : t)));
+    const label = timeline.find((t) => t.id === id)?.title || id;
+    void logActivity("update", "timeline_events", label, `Status: ${status}`);
     notify("Status timeline diperbarui!");
   };
 
@@ -598,6 +681,7 @@ export function AdminDashboard({
         p.map((t) => (t.id === editTimelineId ? { ...t, ...timelineForm } : t))
       );
       setEditTimelineId(null);
+      void logActivity("update", "timeline_events", timelineForm.title);
       notify("Agenda timeline diperbarui!");
     } else {
       const payload = {
@@ -617,6 +701,7 @@ export function AdminDashboard({
         if (error) return notify(`Error: ${error.message}`);
         setTimeline((p) => [...p, data as TimelineEvent]);
       }
+      void logActivity("create", "timeline_events", timelineForm.title);
       notify("Agenda timeline ditambahkan!");
     }
     setTimelineForm({
@@ -631,46 +716,71 @@ export function AdminDashboard({
   // ---- Save Mentor (Create / Update) ----
   const handleSaveMentor = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (editMentorId) {
-      if (!isDemoMode) {
-        const supabase = createClient()!;
-        const { error } = await supabase
-          .from("mentors")
-          .update(mentorForm)
-          .eq("id", editMentorId);
-        if (error) return notify(`Error: ${error.message}`);
+    setSavingMentor(true);
+    try {
+      let photoUrl: string | null = mentorForm.photo_url.trim() || null;
+      if (mentorPhotoFile) {
+        photoUrl = isDemoMode
+          ? URL.createObjectURL(mentorPhotoFile)
+          : await uploadToStorage(mentorPhotoFile, "mentors", 800);
       }
-      setMentors((p) =>
-        p.map((m) => (m.id === editMentorId ? { ...m, ...mentorForm } : m))
-      );
-      setEditMentorId(null);
-      notify("Data Dosen / Guru Pamong diperbarui!");
-    } else {
+
       const payload = {
-        ...mentorForm,
-        photo_url: null,
-        sort_order: mentors.length + 1,
+        full_name: mentorForm.full_name.trim(),
+        role: mentorForm.role,
+        institution: mentorForm.institution.trim(),
+        note: mentorForm.note.trim(),
+        photo_url: photoUrl,
       };
-      if (isDemoMode) {
-        setMentors((p) => [...p, { ...payload, id: `mt-${Date.now()}` }]);
+
+      if (editMentorId) {
+        if (!isDemoMode) {
+          const supabase = createClient()!;
+          const { error } = await supabase
+            .from("mentors")
+            .update(payload)
+            .eq("id", editMentorId);
+          if (error) return notify(`Error: ${error.message}`);
+        }
+        setMentors((p) =>
+          p.map((m) => (m.id === editMentorId ? { ...m, ...payload } : m))
+        );
+        setEditMentorId(null);
+        void logActivity("update", "mentors", payload.full_name, payload.role);
+        notify("Data Dosen / Guru Pamong diperbarui!");
       } else {
-        const supabase = createClient()!;
-        const { data, error } = await supabase
-          .from("mentors")
-          .insert(payload)
-          .select()
-          .single();
-        if (error) return notify(`Error: ${error.message}`);
-        setMentors((p) => [...p, data as Mentor]);
+        const insertPayload = {
+          ...payload,
+          sort_order: mentors.length + 1,
+        };
+        if (isDemoMode) {
+          setMentors((p) => [...p, { ...insertPayload, id: `mt-${Date.now()}` }]);
+        } else {
+          const supabase = createClient()!;
+          const { data, error } = await supabase
+            .from("mentors")
+            .insert(insertPayload)
+            .select()
+            .single();
+          if (error) return notify(`Error: ${error.message}`);
+          setMentors((p) => [...p, data as Mentor]);
+        }
+        void logActivity("create", "mentors", payload.full_name, payload.role);
+        notify("Data Dosen / Guru Pamong ditambahkan!");
       }
-      notify("Data Dosen / Guru Pamong ditambahkan!");
+      setMentorForm({
+        full_name: "",
+        role: "Dosen UPI",
+        institution: "Universitas Pendidikan Indonesia",
+        note: "",
+        photo_url: "",
+      });
+      setMentorPhotoFile(null);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Gagal menyimpan data mentor.");
+    } finally {
+      setSavingMentor(false);
     }
-    setMentorForm({
-      full_name: "",
-      role: "Dosen UPI",
-      institution: "Universitas Pendidikan Indonesia",
-      note: "",
-    });
   };
 
   // ---- Add / Edit Gallery (Multi-Foto & Liputan) ----
@@ -813,6 +923,9 @@ export function AdminDashboard({
     setMembers((p) =>
       p.map((m) => (m.id === memberId ? { ...m, ppl_school_id: val } : m))
     );
+    const memberLabel = members.find((m) => m.id === memberId)?.full_name || memberId;
+    const schoolLabel = val ? schools.find((s) => s.id === val)?.name || val : "Belum ditetapkan";
+    void logActivity("assign_ppl", "members", memberLabel, `Sekolah: ${schoolLabel}`);
     notify("Sekolah PPL anggota diperbarui!");
   };
 
@@ -829,6 +942,7 @@ export function AdminDashboard({
     setWorks((p) =>
       p.map((w) => (w.id === work.id ? { ...w, is_featured: next } : w))
     );
+    void logActivity("update", "works", work.title, next ? "Ditandai Sorotan" : "Hapus Sorotan");
     notify(next ? "Ditandai sebagai Sorotan!" : "Dihapus dari Sorotan.");
   };
 
@@ -1364,15 +1478,29 @@ export function AdminDashboard({
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className={labelCls}>Kode Akses Form /submit &amp; Internal</label>
+                <label className={labelCls}>Kode Akses Form /submit (Profil &amp; Karya)</label>
                 <input
                   type="text"
                   value={settings.submission_code}
                   onChange={(e) =>
                     setSettings({ ...settings, submission_code: e.target.value })
                   }
+                  className={`${inputCls} font-mono`}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>
+                  Kode Akses Drive Internal (Opsional • Terpisah)
+                </label>
+                <input
+                  type="text"
+                  value={settings.internal_drive_code || ""}
+                  onChange={(e) =>
+                    setSettings({ ...settings, internal_drive_code: e.target.value })
+                  }
+                  placeholder="Kosongkan untuk samakan dgn kode /submit"
                   className={`${inputCls} font-mono`}
                 />
               </div>
@@ -1513,7 +1641,8 @@ export function AdminDashboard({
                       onClick={() => {
                         setEditScheduleId(null);
                         setScheduleForm({
-                          rombel: "A",
+                          rombel: isSuperadmin ? "A" : adminRombel || "A",
+                          semester: 1,
                           day_of_week: "Senin",
                           start_time: "08:00",
                           end_time: "10:30",
@@ -1529,7 +1658,20 @@ export function AdminDashboard({
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <select
+                    value={scheduleForm.semester}
+                    onChange={(e) =>
+                      setScheduleForm({
+                        ...scheduleForm,
+                        semester: Number(e.target.value) === 2 ? 2 : 1,
+                      })
+                    }
+                    className={inputCls}
+                  >
+                    <option value={1}>Semester 1</option>
+                    <option value={2}>Semester 2</option>
+                  </select>
                   <select
                     value={isSuperadmin ? scheduleForm.rombel : adminRombel || "A"}
                     disabled={!isSuperadmin}
@@ -1560,24 +1702,26 @@ export function AdminDashboard({
                       </option>
                     ))}
                   </select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
                   <input
-                    type="text"
+                    type="time"
                     required
                     value={scheduleForm.start_time}
                     onChange={(e) =>
                       setScheduleForm({ ...scheduleForm, start_time: e.target.value })
                     }
-                    placeholder="Mulai (08:00)"
+                    aria-label="Jam mulai"
                     className={inputCls}
                   />
                   <input
-                    type="text"
+                    type="time"
                     required
                     value={scheduleForm.end_time}
                     onChange={(e) =>
                       setScheduleForm({ ...scheduleForm, end_time: e.target.value })
                     }
-                    placeholder="Selesai (10:30)"
+                    aria-label="Jam selesai"
                     className={inputCls}
                   />
                 </div>
@@ -1627,7 +1771,7 @@ export function AdminDashboard({
                   >
                     <div>
                       <span className="font-mono font-bold text-upi-600">
-                        Kelas {s.rombel} • {s.day_of_week} ({s.start_time}–{s.end_time})
+                        Sem {s.semester === 2 ? 2 : 1} • Kelas {s.rombel} • {s.day_of_week} ({s.start_time}–{s.end_time})
                       </span>
                       <p className="font-bold text-sm text-slate-900 dark:text-white">
                         {s.course_name}
@@ -1644,6 +1788,7 @@ export function AdminDashboard({
                           setEditScheduleId(s.id);
                           setScheduleForm({
                             rombel: s.rombel,
+                            semester: s.semester === 2 ? 2 : 1,
                             day_of_week: s.day_of_week,
                             start_time: s.start_time,
                             end_time: s.end_time,
@@ -2054,7 +2199,9 @@ export function AdminDashboard({
                         role: "Dosen UPI",
                         institution: "Universitas Pendidikan Indonesia",
                         note: "",
+                        photo_url: "",
                       });
+                      setMentorPhotoFile(null);
                     }}
                     className="text-xs font-bold text-slate-500"
                   >
@@ -2102,11 +2249,45 @@ export function AdminDashboard({
                 placeholder="Catatan apresiasi / mata kuliah yang diampu..."
                 className={inputCls}
               />
+              <div className="space-y-2">
+                <label className={labelCls}>Foto Mentor (Opsional • Auto-kompres WebP)</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={mentorForm.photo_url}
+                    onChange={(e) =>
+                      setMentorForm({ ...mentorForm, photo_url: e.target.value })
+                    }
+                    placeholder="URL foto atau unggah →"
+                    className={inputCls}
+                  />
+                  <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 cursor-pointer shrink-0">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{mentorPhotoFile ? "Terpilih" : "Unggah"}</span>
+                    <input
+                      type="file"
+                      accept="image/*,.heic,.heif"
+                      className="hidden"
+                      onChange={(e) => setMentorPhotoFile(e.target.files?.[0] || null)}
+                    />
+                  </label>
+                </div>
+                {mentorPhotoFile && (
+                  <p className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 truncate">
+                    Siap diunggah: {mentorPhotoFile.name}
+                  </p>
+                )}
+              </div>
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl text-xs font-bold bg-upi-600 text-white hover:bg-upi-700"
+                disabled={savingMentor}
+                className="w-full py-2.5 rounded-xl text-xs font-bold bg-upi-600 text-white hover:bg-upi-700 disabled:opacity-60"
               >
-                {editMentorId ? "Simpan Perubahan Mentor" : "Simpan Mentor"}
+                {savingMentor
+                  ? "Menyimpan..."
+                  : editMentorId
+                  ? "Simpan Perubahan Mentor"
+                  : "Simpan Mentor"}
               </button>
             </form>
 
@@ -2116,14 +2297,24 @@ export function AdminDashboard({
                   key={m.id}
                   className="glass-card rounded-2xl p-4 flex items-center justify-between gap-4"
                 >
-                  <div>
-                    <span className="text-[11px] font-mono font-bold text-upi-600">
-                      {m.role} • {m.institution}
-                    </span>
-                    <h4 className="font-bold text-slate-900 dark:text-white">
-                      {m.full_name}
-                    </h4>
-                    <p className="text-xs text-slate-500">{m.note}</p>
+                  <div className="flex items-start gap-3 min-w-0">
+                    {m.photo_url && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={m.photo_url}
+                        alt={m.full_name}
+                        className="w-11 h-11 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-slate-700"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-mono font-bold text-upi-600">
+                        {m.role} • {m.institution}
+                      </span>
+                      <h4 className="font-bold text-slate-900 dark:text-white">
+                        {m.full_name}
+                      </h4>
+                      <p className="text-xs text-slate-500">{m.note}</p>
+                    </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
@@ -2136,7 +2327,9 @@ export function AdminDashboard({
                           role: m.role,
                           institution: m.institution,
                           note: m.note,
+                          photo_url: m.photo_url || "",
                         });
+                        setMentorPhotoFile(null);
                       }}
                       className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
                     >
@@ -2419,7 +2612,39 @@ export function AdminDashboard({
           });
 
           return (
-          <div className="space-y-8">
+          <div className="space-y-6">
+            {/* Sub-tab Switcher agar tidak perlu scroll panjang */}
+            <div className="inline-flex flex-wrap gap-1 p-1 rounded-2xl bg-slate-200/75 dark:bg-slate-800/80">
+              {(
+                [
+                  { id: "members", label: `Anggota (${scopedMembers.length})`, icon: Users },
+                  { id: "works", label: `Karya (${scopedWorks.length})`, icon: BookOpen },
+                  ...(isSuperadmin
+                    ? [{ id: "guestbook", label: `Kesan & Pesan (${guestbook.length})`, icon: MessageSquare }]
+                    : []),
+                ] as { id: "members" | "works" | "guestbook"; label: string; icon: React.ComponentType<{ className?: string }> }[]
+              ).map((st) => {
+                const Icon = st.icon;
+                const active = membersSubTab === st.id;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setMembersSubTab(st.id)}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
+                      active
+                        ? "bg-upi-600 text-white shadow-sm"
+                        : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{st.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {membersSubTab === "members" && (
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <h3 className="font-extrabold text-base flex items-center gap-2">
@@ -2604,11 +2829,19 @@ export function AdminDashboard({
                 })}
               </div>
             </div>
+            )}
 
+            {membersSubTab === "works" && (
             <div>
-              <h3 className="font-extrabold text-base mb-3 flex items-center gap-2">
+              <h3 className="font-extrabold text-base mb-1 flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-tech-600" /> Daftar Karya ({scopedWorks.length})
               </h3>
+              {!isSuperadmin && (
+                <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
+                  Menampilkan karya Kelas {adminRombel}. Karya bertipe{" "}
+                  <strong>Kolaborasi</strong> lintas kelas dikelola oleh Superadmin.
+                </p>
+              )}
               {scopedWorks.length === 0 ? (
                 <p className="text-sm text-slate-500">Belum ada karya yang masuk.</p>
               ) : (
@@ -2654,8 +2887,9 @@ export function AdminDashboard({
                 </div>
               )}
             </div>
+            )}
 
-            {isSuperadmin && (
+            {isSuperadmin && membersSubTab === "guestbook" && (
               <div>
                 <h3 className="font-extrabold text-base mb-3 flex items-center gap-2">
                   <MessageSquare className="w-4 h-4 text-emerald-600" /> Kesan &amp; Pesan (

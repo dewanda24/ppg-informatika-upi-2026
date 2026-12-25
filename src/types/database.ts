@@ -48,9 +48,13 @@ export interface SiteSettings {
   tagline: string;
   hero_image_url: string | null;
   current_phase: string;
+  /** @deprecated Tidak lagi dirender di beranda; dipertahankan agar kompatibel dengan kolom DB lama. */
   countdown_label: string;
+  /** @deprecated Tidak lagi dirender di beranda; dipertahankan agar kompatibel dengan kolom DB lama. */
   countdown_target_date: string | null;
   submission_code: string;
+  /** Kode akses terpisah khusus Google Drive & arsip internal (/academic). Kosong = fallback ke submission_code. */
+  internal_drive_code?: string;
   instagram_url: string | null;
   email: string | null;
   footer_note?: string | null;

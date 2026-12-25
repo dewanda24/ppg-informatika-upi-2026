@@ -1,4 +1,5 @@
 import type { AcademicSchedule, DayOfWeek, Rombel } from "@/types/database";
+import { getCalendarDayInfo } from "@/components/AcademicCalendarWidget";
 
 const DAY_TO_JS_INDEX: Record<DayOfWeek, number> = {
   Senin: 1,
@@ -34,18 +35,14 @@ function formatIcsDate(isoDate: string): string {
   return isoDate.replace(/-/g, "");
 }
 
-function addDaysIso(isoDate: string, days: number): string {
-  const d = new Date(`${isoDate}T00:00:00`);
-  d.setDate(d.getDate() + days);
+function toIsoDate(d: Date): string {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
 
-function getNextWeekdayOnOrAfter(startDate: Date, targetDow: number): Date {
-  const d = new Date(startDate);
-  d.setHours(0, 0, 0, 0);
-  const diff = (targetDow - d.getDay() + 7) % 7;
-  d.setDate(d.getDate() + diff);
-  return d;
+function addDaysIso(isoDate: string, days: number): string {
+  const d = new Date(`${isoDate}T00:00:00`);
+  d.setDate(d.getDate() + days);
+  return toIsoDate(d);
 }
 
 export interface CalendarMilestone {
@@ -69,8 +66,8 @@ export function buildSemesterScheduleIcs({
 }): string {
   const nowStamp =
     new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
-  const semesterStart = new Date(`${semesterStartIso}T00:00:00`);
-  const untilDate = `${formatIcsDate(semesterEndIso)}T235959Z`;
+  const startDate = new Date(`${semesterStartIso}T00:00:00`);
+  const endDate = new Date(`${semesterEndIso}T00:00:00`);
 
   const lines: string[] = [
     "BEGIN:VCALENDAR",
@@ -91,32 +88,38 @@ export function buildSemesterScheduleIcs({
     "END:VTIMEZONE",
   ];
 
-  // Weekly recurring course schedules for selected rombel
-  for (const s of schedules) {
-    const targetDow = DAY_TO_JS_INDEX[s.day_of_week];
-    if (!targetDow) continue;
-    const firstDate = getNextWeekdayOnOrAfter(semesterStart, targetDow);
-    const dtStart = formatIcsDateTime(firstDate, s.start_time);
-    const dtEnd = formatIcsDateTime(firstDate, s.end_time);
+  // Emit explicit VEVENT only on actual campus lecture dates (automatically skips
+  // national holidays, PPL 1 weeks, UTS, and UAS weeks).
+  for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
+    const dow = d.getDay();
+    if (dow === 0) continue;
+    const iso = toIsoDate(d);
+    const dayInfo = getCalendarDayInfo(iso);
+    if (dayInfo?.category !== "kampus") continue;
 
-    const descParts = [
-      `Kelas ${rombel} — PPG Calon Guru Informatika dan PPLG UPI`,
-    ];
-    if (s.lecturer) descParts.push(`Dosen: ${s.lecturer}`);
-    if (s.room) descParts.push(`Ruang: ${s.room}`);
+    for (const s of schedules) {
+      if (DAY_TO_JS_INDEX[s.day_of_week] !== dow) continue;
+      const dtStart = formatIcsDateTime(d, s.start_time);
+      const dtEnd = formatIcsDateTime(d, s.end_time);
 
-    lines.push(
-      "BEGIN:VEVENT",
-      `UID:syntax26-sch-${s.id}@upi`,
-      `DTSTAMP:${nowStamp}`,
-      `DTSTART;TZID=Asia/Jakarta:${dtStart}`,
-      `DTEND;TZID=Asia/Jakarta:${dtEnd}`,
-      `RRULE:FREQ=WEEKLY;UNTIL=${untilDate}`,
-      `SUMMARY:${escapeIcsText(s.course_name)}`,
-      ...(s.room ? [`LOCATION:${escapeIcsText(s.room)}`] : []),
-      `DESCRIPTION:${escapeIcsText(descParts.join("\n"))}`,
-      "END:VEVENT"
-    );
+      const descParts = [
+        `Kelas ${rombel} — PPG Calon Guru Informatika dan PPLG UPI`,
+      ];
+      if (s.lecturer) descParts.push(`Dosen: ${s.lecturer}`);
+      if (s.room) descParts.push(`Ruang: ${s.room}`);
+
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:syntax26-sch-${s.id}-${iso}@upi`,
+        `DTSTAMP:${nowStamp}`,
+        `DTSTART;TZID=Asia/Jakarta:${dtStart}`,
+        `DTEND;TZID=Asia/Jakarta:${dtEnd}`,
+        `SUMMARY:${escapeIcsText(s.course_name)}`,
+        ...(s.room ? [`LOCATION:${escapeIcsText(s.room)}`] : []),
+        `DESCRIPTION:${escapeIcsText(descParts.join("\n"))}`,
+        "END:VEVENT"
+      );
+    }
   }
 
   // Key semester milestones as all-day events

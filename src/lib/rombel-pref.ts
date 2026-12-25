@@ -41,3 +41,33 @@ export function usePreferredRombel(defaultRombel: Rombel = "A") {
 
   return [rombel, setRombel] as const;
 }
+
+/**
+ * Mengembalikan preferensi kelas hanya jika pengguna pernah memilihnya secara eksplisit.
+ * `null` berarti pengunjung baru / Dosen / Tamu belum memilih Kelas A atau B.
+ */
+export function useExplicitRombelPreference(): Rombel | null {
+  const [rombel, setRombel] = useState<Rombel | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved === "A" || saved === "B") {
+        setRombel(saved);
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    const onSync = (e: Event) => {
+      const val = (e as CustomEvent<Rombel>).detail;
+      if (val === "A" || val === "B") {
+        setRombel(val);
+      }
+    };
+    window.addEventListener(SYNC_EVENT, onSync);
+    return () => window.removeEventListener(SYNC_EVENT, onSync);
+  }, []);
+
+  return rombel;
+}

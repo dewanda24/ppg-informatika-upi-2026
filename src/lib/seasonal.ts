@@ -95,7 +95,7 @@ export function resolveSeasonInfo(now: Date = new Date()): SeasonScheduleInfo {
       preview: true,
     };
   }
-  if (previewParam === "2027") {
+  if (previewParam === "newyear-day" || previewParam === "2027") {
     return {
       mode: "newyear",
       isEveOrDay: true,
@@ -244,6 +244,7 @@ export function useSeasonalState() {
     reducedMotion,
     isEveOrDay: info.isEveOrDay,
     isNewYearReached: info.isNewYearReached,
+    year: info.year,
     nextYear: info.nextYear,
     targetTimestamp: info.targetTimestamp,
     toggle,

@@ -32,9 +32,9 @@ import {
 import { InstitutionalLogos } from "./InstitutionalLogos";
 import { AnnouncementCard } from "./AnnouncementCard";
 import { SeasonalHeroBanner } from "./SeasonalOverlay";
-import { WEEK_RANGES, toIsoDate } from "./AcademicCalendarWidget";
+import { WEEK_RANGES, getCalendarDayInfo, toIsoDate } from "./AcademicCalendarWidget";
 import { usePreferredRombel } from "@/lib/rombel-pref";
-import { getAnnouncementScheduleState } from "@/lib/announcements";
+import { getAnnouncementScheduleState, isSafeHref } from "@/lib/announcements";
 import { PETA_TUGAS_LMS_DOWNLOAD } from "@/lib/downloads";
 import type {
   AcademicAnnouncement,
@@ -125,6 +125,11 @@ function HeroNextClassWidget({
     return found;
   }, [nowInfo]);
 
+  const todayCategory = useMemo(
+    () => (nowInfo ? getCalendarDayInfo(nowInfo.iso)?.category : undefined),
+    [nowInfo]
+  );
+
   const nextClass = useMemo(() => {
     const list = schedules.filter((s) => s.rombel === selectedRombel);
     if (list.length === 0) return null;
@@ -135,13 +140,13 @@ function HeroNextClassWidget({
     const scored = list.map((item) => {
       const targetDay = DAY_ORDER_INDEX[item.day_of_week] ?? 1;
       let dayDiff = (targetDay - currentDay + 7) % 7;
-      if (dayDiff === 0 && item.end_time <= currentTime) {
+      if (dayDiff === 0 && (item.end_time <= currentTime || todayCategory === "libur_nasional")) {
         dayDiff = 7;
       }
       return {
         item,
         dayDiff,
-        isToday: dayDiff === 0,
+        isToday: dayDiff === 0 && todayCategory !== "libur_nasional",
       };
     });
 
@@ -151,7 +156,7 @@ function HeroNextClassWidget({
     });
 
     return scored[0];
-  }, [schedules, selectedRombel, nowInfo]);
+  }, [schedules, selectedRombel, nowInfo, todayCategory]);
 
   if (!nextClass && !activePplWeek) return null;
 
@@ -263,11 +268,21 @@ function HeroNextClassWidget({
 function TodayScheduleWidget({ schedules }: { schedules: AcademicSchedule[] }) {
   const [selectedKelas, setSelectedKelas] = usePreferredRombel("A");
   const [todayName, setTodayName] = useState<DayOfWeek | "Minggu">("Senin");
+  const [todayIso, setTodayIso] = useState<string>("");
 
   useEffect(() => {
-    const idx = new Date().getDay();
-    setTodayName(JS_DAY_TO_INDO[idx] || "Senin");
+    const now = new Date();
+    setTodayName(JS_DAY_TO_INDO[now.getDay()] || "Senin");
+    setTodayIso(toIsoDate(now.getFullYear(), now.getMonth(), now.getDate()));
   }, []);
+
+  const dayInfo = todayIso ? getCalendarDayInfo(todayIso) : undefined;
+  const activeWeek = todayIso
+    ? WEEK_RANGES.find((w) => todayIso >= w.start && todayIso <= w.end)
+    : undefined;
+  const isHoliday = dayInfo?.category === "libur_nasional";
+  const isPplDay = dayInfo?.category === "ppl";
+  const isExamDay = dayInfo?.category === "uts" || dayInfo?.category === "uas";
 
   const displayDay: DayOfWeek = todayName === "Minggu" ? "Senin" : todayName;
 
@@ -291,7 +306,13 @@ function TodayScheduleWidget({ schedules }: { schedules: AcademicSchedule[] }) {
           <div>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-upi-600 dark:text-upi-400">
               <Calendar className="w-3.5 h-3.5" />
-              {todayName === "Minggu"
+              {isHoliday
+                ? `Libur Nasional • ${todayName}`
+                : isPplDay
+                ? `PPL 1 di Sekolah • ${todayName}`
+                : isExamDay
+                ? `Pekan ${dayInfo?.label} • ${todayName}`
+                : todayName === "Minggu"
                 ? "Hari Minggu • Pratinjau Senin"
                 : `Jadwal Hari Ini • ${todayName}`}
             </span>
@@ -328,7 +349,40 @@ function TodayScheduleWidget({ schedules }: { schedules: AcademicSchedule[] }) {
 
         {/* Schedule List */}
         <div className="mt-4 space-y-3">
-          {todayItems.length > 0 ? (
+          {isHoliday ? (
+            <div className="p-6 rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 text-center">
+              <p className="text-sm font-bold text-sky-900 dark:text-sky-200">
+                Hari ini Libur Nasional — tidak ada perkuliahan di kampus.
+              </p>
+              <p className="mt-1 text-xs text-sky-800/80 dark:text-sky-300/80">
+                {activeWeek
+                  ? `Pekan ${activeWeek.week}: ${activeWeek.summary}.`
+                  : "Selamat beristirahat bersama keluarga!"}
+              </p>
+            </div>
+          ) : isPplDay ? (
+            <div className="p-6 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-center">
+              <p className="text-sm font-bold text-amber-900 dark:text-amber-200">
+                Sedang berada pada masa PPL 1 di sekolah mitra.
+              </p>
+              <p className="mt-1 text-xs text-amber-800/85 dark:text-amber-300/80">
+                Cek daftar sekolah mitra &amp; DPL di halaman{" "}
+                <Link href="/ppl-map" className="underline font-bold">
+                  Peta Sebaran PPL
+                </Link>
+                .
+              </p>
+            </div>
+          ) : isExamDay ? (
+            <div className="p-6 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 text-center">
+              <p className="text-sm font-bold text-indigo-900 dark:text-indigo-200">
+                Hari ini termasuk Pekan {dayInfo?.label} Semester 1.
+              </p>
+              <p className="mt-1 text-xs text-indigo-800/80 dark:text-indigo-300/80">
+                Pantau pengumuman resmi di papan informasi atau Kalender Semester 1.
+              </p>
+            </div>
+          ) : todayItems.length > 0 ? (
             todayItems.map((item) => (
               <div
                 key={item.id}
@@ -426,6 +480,12 @@ export function HomeClient({
   );
   const dosenList = mentors.filter((m) => m.role === "Dosen UPI").slice(0, 3);
   const previewTimeline = timeline.slice(0, 4);
+
+  const activeSchedules = useMemo(() => {
+    const hasSem2 = schedules.some((s) => s.semester === 2);
+    const activeSem: 1 | 2 = hasSem2 ? 2 : 1;
+    return schedules.filter((s) => (s.semester === 2 ? 2 : 1) === activeSem);
+  }, [schedules]);
 
   const marqueeItems = useMemo(
     () => [
@@ -593,7 +653,7 @@ export function HomeClient({
           </motion.div>
 
           {/* Next Class Agenda Widget */}
-          <HeroNextClassWidget schedules={schedules} />
+          <HeroNextClassWidget schedules={activeSchedules} />
         </motion.div>
       </section>
 
@@ -623,7 +683,7 @@ export function HomeClient({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left Bento: Today's Schedule (Kelas A & B) */}
           <FadeIn className="lg:col-span-7">
-            <TodayScheduleWidget schedules={schedules} />
+            <TodayScheduleWidget schedules={activeSchedules} />
           </FadeIn>
 
           {/* Right Bento: 2x2 Stats Grid */}
@@ -912,7 +972,7 @@ export function HomeClient({
                         ? "Kolaborasi"
                         : `Kelas ${work.rombel}`}
                     </span>
-                    {work.external_url && (
+                    {isSafeHref(work.external_url) && (
                       <a
                         href={work.external_url}
                         target="_blank"

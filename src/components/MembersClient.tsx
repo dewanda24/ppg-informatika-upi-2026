@@ -19,6 +19,7 @@ import {
   Quote,
 } from "lucide-react";
 import { PageHeader } from "./MotionPrimitives";
+import { isSafeHref } from "@/lib/announcements";
 import type { Member } from "@/types/database";
 
 type RombelFilter = "ALL" | "A" | "B";
@@ -452,16 +453,16 @@ export function MembersClient({
                   </div>
                 )}
 
-                {/* Links (hanya tampil jika minimal 1 tautan tersedia) */}
-                {(selected.cv_url ||
-                  selected.portfolio_url ||
-                  selected.linkedin_url ||
-                  selected.github_url ||
-                  selected.instagram_url) && (
+                {/* Links (hanya tampil jika minimal 1 tautan aman tersedia) */}
+                {(isSafeHref(selected.cv_url) ||
+                  isSafeHref(selected.portfolio_url) ||
+                  isSafeHref(selected.linkedin_url) ||
+                  isSafeHref(selected.github_url) ||
+                  isSafeHref(selected.instagram_url)) && (
                   <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
-                    {selected.cv_url && (
+                    {isSafeHref(selected.cv_url) && (
                       <a
-                        href={selected.cv_url}
+                        href={selected.cv_url!}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-upi-600 text-white hover:bg-upi-700"
@@ -470,9 +471,9 @@ export function MembersClient({
                         <span>Lihat CV</span>
                       </a>
                     )}
-                    {selected.portfolio_url && (
+                    {isSafeHref(selected.portfolio_url) && (
                       <a
-                        href={selected.portfolio_url}
+                        href={selected.portfolio_url!}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-tech-600 text-white hover:bg-tech-700"
@@ -481,9 +482,9 @@ export function MembersClient({
                         <span>Portofolio</span>
                       </a>
                     )}
-                    {selected.linkedin_url && (
+                    {isSafeHref(selected.linkedin_url) && (
                       <a
-                        href={selected.linkedin_url}
+                        href={selected.linkedin_url!}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -492,9 +493,9 @@ export function MembersClient({
                         <span>LinkedIn</span>
                       </a>
                     )}
-                    {selected.github_url && (
+                    {isSafeHref(selected.github_url) && (
                       <a
-                        href={selected.github_url}
+                        href={selected.github_url!}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -503,9 +504,9 @@ export function MembersClient({
                         <span>GitHub</span>
                       </a>
                     )}
-                    {selected.instagram_url && (
+                    {isSafeHref(selected.instagram_url) && (
                       <a
-                        href={selected.instagram_url}
+                        href={selected.instagram_url!}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"

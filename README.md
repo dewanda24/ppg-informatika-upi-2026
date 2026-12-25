@@ -27,7 +27,7 @@
 **SYNTAX '26** (*Synergy of Tech & Educators*) adalah platform web **Hybrid** untuk angkatan PPG Calon Guru Informatika dan PPLG Gelombang 2 (2026/2027) Universitas Pendidikan Indonesia. Website ini menggabungkan tiga peran sekaligus:
 
 1. **Hub Akademik Harian** — Jadwal kuliah Semester 1 untuk **Kelas A & Kelas B**, widget *Jadwal Hari Ini* otomatis di Beranda, papan pengumuman, dan akses cepat portal LMS & arsip internal.
-2. **Digital Yearbook & Dokumentasi** — Direktori 49 mahasiswa Kelas A & B, apresiasi Dosen UPI, Fasilitator & Guru Pamong, peta interaktif sebaran PPL, linimasa perjalanan 2 semester, galeri momen, dan dinding kesan pesan.
+2. **Digital Yearbook & Dokumentasi** — Direktori mahasiswa Kelas A & B, apresiasi Dosen UPI, Fasilitator & Guru Pamong, peta interaktif sebaran PPL, linimasa perjalanan 2 semester, galeri liputan multi-foto, dan dinding kesan pesan.
 3. **Etalase Portofolio Calon Guru** — Katalog Modul Ajar Kurikulum Merdeka, Media Pembelajaran, Aplikasi Edukasi, serta sorotan **Proyek Kepemimpinan**.
 
 ---
@@ -36,15 +36,16 @@
 
 | Modul | Deskripsi |
 | :--- | :--- |
-| **Beranda (`/`)** | Hero foto kelas *full-bleed* dengan efek parallax & motion graphic, *Live Countdown*, *Running Marquee*, logo afiliasi resmi, Bento Grid **Widget Jadwal Hari Ini**, dan *Animated Counters*. |
-| **Info Akademik (`/academic`)** | Tab jadwal kuliah **Kelas A & Kelas B**, pengumuman penting, kalender tahapan 2 semester, tautan LMS Kemendikdasmen & SPOT UPI, serta **Drive internal terproteksi server-side RLS + RPC**. |
+| **Beranda (`/`)** | Hero foto kelas *full-bleed* dengan efek parallax & motion graphic, *Running Marquee*, logo afiliasi resmi, Bento Grid **Widget Jadwal Hari Ini** (sinkron kalender libur/PPL), *Animated Counters*, banner **Peta Tugas LMS**, dan suasana musiman (Natal & Tahun Baru otomatis). |
+| **Info Akademik (`/academic`)** | Tab jadwal kuliah **Kelas A & B** + ekspor `.ics` (otomatis melewati libur/PPL/UTS/UAS), kalender Semester 1, 3 mata kuliah pendukung LMS, papan pengumuman 3-level (Normal / Banner / Pop-Up Event), direktori tautan berkelompok, serta **Drive internal terproteksi server-side RLS + RPC** (mendukung kode akses terpisah). |
 | **Direktori Anggota (`/members`)** | Filter **Kelas A / Kelas B**, pencarian nama & keahlian (*RPL, TKJ, AI/Data, UI/UX, PPLG, dll.*), badge *Siap Kolaborasi*, modal detail profil, dan tautan CV/Portofolio/GitHub/LinkedIn. |
 | **Dosen, Fasilitator & GP (`/mentors`)** | Halaman apresiasi terpisah untuk **Dosen UPI**, **Fasilitator**, dan **Guru Pamong** (*Upcoming state* ramah sebelum masa PPL dimulai). |
-| **Peta Sebaran PPL (`/ppl-map`)** | Peta interaktif gratis berbasis **Leaflet + OpenStreetMap** berpusat di Kampus UPI Bumi Siliwangi dengan popup daftar mahasiswa per sekolah mitra. |
+| **Peta Sebaran PPL (`/ppl-map`)** | Peta interaktif gratis berbasis **Leaflet + OpenStreetMap** berpusat di Kampus UPI Bumi Siliwangi dengan filter **SMK/SMA/SMP**, filter DPL, pencarian, dan rute Google Maps. |
+| **Peta Tugas LMS (`/peta-tugas-lms`)** | Halaman rilis & panduan ekstensi browser Chrome/Edge untuk memetakan tugas, relasi materi ↔ LK, dan unduh massal PDF/LK dari LMS Ruang GTK secara lokal. |
 | **Karya & Proyek (`/works`)** | Sorotan **Proyek Kepemimpinan** (dengan alur visual 4 tahap di awal semester) dan katalog perangkat ajar/aplikasi edukasi. |
-| **Perjalanan, Galeri & Kesan Pesan** | Timeline 2 semester berbasis scroll (`/journey`), album galeri + lightbox (`/gallery`), dan dinding ucapan (`/guestbook`). |
-| **Form Mandiri Anti-Duplikat (`/submit`)** | Teman Kelas A & B dapat melengkapi/update profil, mengirim karya, atau kesan pesan dengan **auto-konversi `.HEIC` (iPhone) / JPG → WebP** dan verifikasi kode akses di server. |
-| **Admin Dashboard (`/admin`)** | Login aman via Supabase Auth + tabel otorisasi `admin_users`, moderasi 1-klik (**Setujui & Gabungkan** anti-duplikat), edit inline, upload foto hero kelas, dan pengaturan situs tanpa edit kode. |
+| **Perjalanan, Galeri & Kesan Pesan** | Timeline 2 semester berbasis scroll (`/journey`), album galeri/liputan multi-foto + filter kelas + lightbox (`/gallery`), dan dinding ucapan (`/guestbook`). |
+| **Form Mandiri Anti-Duplikat (`/submit`)** | Teman Kelas A & B dapat melengkapi/update profil atau mengirim karya dengan **auto-konversi `.HEIC` (iPhone) / JPG → WebP** dan kode akses server. Tab **Kesan & Pesan** terbuka untuk Dosen UPI, Guru Pamong, dan tamu (tetap melalui moderasi Admin). |
+| **Admin Dashboard (`/admin`)** | Login aman via Supabase Auth + RBAC (`superadmin` & `class_admin`), log aktivitas/audit, moderasi 1-klik (**Setujui & Gabungkan** anti-duplikat), pengumuman 3-level dengan penjadwalan & upload poster, edit inline, upload foto hero, dan pengaturan situs. |
 
 ---
 

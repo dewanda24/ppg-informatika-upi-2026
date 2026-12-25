@@ -28,7 +28,7 @@ import {
 } from "./AcademicCalendarWidget";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { usePreferredRombel } from "@/lib/rombel-pref";
-import { getAnnouncementScheduleState } from "@/lib/announcements";
+import { getAnnouncementScheduleState, isSafeHref } from "@/lib/announcements";
 import { buildSemesterScheduleIcs, downloadIcsFile } from "@/lib/ics";
 import type {
   AcademicAnnouncement,
@@ -110,16 +110,39 @@ export function AcademicClient({
   const [codeInput, setCodeInput] = useState("");
   const [codeError, setCodeError] = useState("");
 
-  const activeWeekLabel = useMemo(() => {
+  const [activeWeekLabel, setActiveWeekLabel] = useState("Hub Informasi Semester 1");
+
+  useEffect(() => {
     const now = new Date();
     const iso = toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
     const found = WEEK_RANGES.find((w) => iso >= w.start && iso <= w.end);
-    return found
-      ? `Pekan ${found.week} • ${found.summary}`
-      : "Hub Informasi Semester 1";
+    if (found) {
+      setActiveWeekLabel(`Pekan ${found.week} • ${found.summary}`);
+    }
   }, []);
 
-  const rombelSchedules = schedules.filter((s) => s.rombel === selectedRombel);
+  const availableSemesters = useMemo(() => {
+    const set = new Set<1 | 2>();
+    schedules.forEach((s) => set.add(s.semester === 2 ? 2 : 1));
+    const list = Array.from(set).sort((a, b) => a - b);
+    return list.length > 0 ? list : ([1] as (1 | 2)[]);
+  }, [schedules]);
+
+  const [selectedSemester, setSelectedSemester] = useState<1 | 2>(
+    () => availableSemesters[availableSemesters.length - 1]
+  );
+
+  const rombelSchedules = schedules.filter(
+    (s) =>
+      s.rombel === selectedRombel &&
+      (availableSemesters.length > 1
+        ? (s.semester === 2 ? 2 : 1) === selectedSemester
+        : true)
+  );
+  const coreCourseCount = useMemo(
+    () => new Set(rombelSchedules.map((s) => s.course_name.trim().toLowerCase())).size,
+    [rombelSchedules]
+  );
   const groupedByDay = DAYS_ORDER.map((day) => ({
     day,
     items: rombelSchedules.filter((s) => s.day_of_week === day),
@@ -262,12 +285,30 @@ export function AcademicClient({
                   <span className="text-xs font-mono font-bold uppercase tracking-wider text-upi-600 dark:text-upi-400">
                     Jadwal Mingguan
                   </span>
-                  <h2 className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white">
-                    Jadwal Perkuliahan Semester 1
+                    <h2 className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white">
+                    Jadwal Perkuliahan Semester {selectedSemester}
                   </h2>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
+                  {availableSemesters.length > 1 && (
+                    <div className="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800/80">
+                      {availableSemesters.map((sem) => (
+                        <button
+                          key={sem}
+                          type="button"
+                          onClick={() => setSelectedSemester(sem)}
+                          className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
+                            selectedSemester === sem
+                              ? "bg-tech-600 text-white shadow-sm"
+                              : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                          }`}
+                        >
+                          Sem {sem}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <div className="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800/80">
                     {(["A", "B"] as Rombel[]).map((r) => (
                       <button
@@ -299,10 +340,10 @@ export function AcademicClient({
                       const ics = buildSemesterScheduleIcs({
                         schedules: rombelSchedules,
                         rombel: selectedRombel,
-                        milestones: SEMESTER_MILESTONES,
+                        milestones: selectedSemester === 1 ? SEMESTER_MILESTONES : [],
                       });
                       downloadIcsFile(
-                        `SYNTAX26-Jadwal-Kelas-${selectedRombel}-Sem1.ics`,
+                        `SYNTAX26-Jadwal-Kelas-${selectedRombel}-Sem${selectedSemester}.ics`,
                         ics
                       );
                     }}
@@ -383,7 +424,9 @@ export function AcademicClient({
                       3 Mata Kuliah Pendukung Semester 1
                     </h3>
                     <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                      Selain 5 mata kuliah inti di atas, terdapat 3 mata kuliah pendukung yang dikerjakan mandiri melalui LMS Ruang GTK.
+                      {coreCourseCount > 0
+                        ? `Selain ${coreCourseCount} mata kuliah inti terjadwal di atas, terdapat 3 mata kuliah pendukung yang dikerjakan mandiri melalui LMS Ruang GTK.`
+                        : "Selain mata kuliah inti terjadwal di atas, terdapat 3 mata kuliah pendukung yang dikerjakan mandiri melalui LMS Ruang GTK."}
                     </p>
                   </div>
                   <a
@@ -404,6 +447,8 @@ export function AcademicClient({
                       : selectedRombel === "A" && course.lmsUrlA
                       ? course.lmsUrlA
                       : RUANG_GTK_URL;
+                    const isGenericFallback =
+                      directUrl === RUANG_GTK_URL && selectedRombel === "B" && Boolean(course.lmsUrlA);
 
                     return (
                       <div
@@ -415,6 +460,11 @@ export function AcademicClient({
                             <span className="font-bold text-teal-700 dark:text-teal-400">
                               {course.code}
                             </span>
+                            {isGenericFallback && (
+                              <span className="text-[10px] text-slate-400">
+                                Link Kelas B via portal
+                              </span>
+                            )}
                           </div>
                           <h4 className="mt-1 font-bold text-sm text-slate-900 dark:text-white leading-snug">
                             {course.name}
@@ -571,9 +621,9 @@ export function AcademicClient({
                               {linkItem.content}
                             </p>
                           </div>
-                          {linkItem.url && (
+                          {isSafeHref(linkItem.url) && (
                             <a
-                              href={linkItem.url}
+                              href={linkItem.url!}
                               target="_blank"
                               rel="noreferrer"
                               className="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:text-emerald-300 transition-colors"
